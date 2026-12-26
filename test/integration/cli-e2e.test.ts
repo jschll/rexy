@@ -80,7 +80,7 @@ function processGone(pid: number): boolean {
   }
 }
 
-/** One isolated rex-pack install: state, config, home, a git repo, a fake Rex, and a parent pane. */
+/** One isolated rexy install: state, config, home, a git repo, a fake Rex, and a parent pane. */
 function world(t: TestContext, script: FakeClaudeScript = {}) {
   // A short /tmp root keeps host socket paths inside sun_path on macOS.
   const root = realpathSync(mkdtempSync(join("/tmp", "rpe-")));
@@ -95,12 +95,12 @@ function world(t: TestContext, script: FakeClaudeScript = {}) {
     PATH: `${rex.bin}:${claude.bin}:${process.env.PATH ?? ""}`,
     HOME: home,
     XDG_CONFIG_HOME: join(root, "config"),
-    REX_PACK_STATE_DIR: state,
-    REX_PACK_CONFIG: config,
+    REXY_STATE_DIR: state,
+    REXY_CONFIG: config,
     REX_BLOCK: parent.blockId,
   });
   for (const key of Object.keys(env))
-    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REX_PACK_PARENT|REX_PACK_WORKTREES_DIR$|WT_HOME$)/.test(key)) delete env[key];
+    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REXY_PARENT|REXY_WORKTREES_DIR$|WT_HOME$)/.test(key)) delete env[key];
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...GIT_ID, ...args], { encoding: "utf8" }).trim();
   git("init", "-q", "-b", "main");
   writeFileSync(join(repo, "README.md"), "hello\n");
@@ -184,7 +184,7 @@ test("session splits stack across concurrent CLI calls without adopting the targ
   assert.equal(ambiguous.code, 2);
   assert.match(ambiguous.stderr, /--block/);
   assert.ok(!ambiguous.stderr.includes(target.sessionId));
-  assert.equal(w.git("branch", "--list", "rex-pack/*"), "");
+  assert.equal(w.git("branch", "--list", "rexy/*"), "");
   const args = [...launch, "--block", target.blockId];
   const pair = await Promise.all([w.cli(args), w.cli(args)]);
   for (const r of pair) {
@@ -342,7 +342,7 @@ test("worker tabs fail closed before worktree creation or after a session disapp
   assert.equal(suffix.code, 2);
   assert.match(suffix.stderr, /full session ID/);
   assert.equal(existsSync(join(w.state, "jobs")), false);
-  assert.equal(w.git("branch", "--list", "rex-pack/*"), "");
+  assert.equal(w.git("branch", "--list", "rexy/*"), "");
   w.rex.update((world) => world.force.push({ prefix: ["window", "new"], code: 3, stdout: "" }));
   const lost = await w.cli([...launch, "--session", "parent", "--tab"]);
   assert.equal(lost.code, 11);
@@ -618,7 +618,7 @@ test("worktrees: launch --worktree, cleanup --done, unintegrated commits block c
   const clean = await w.launch("claude", "--worktree");
   const dirty = await w.launch("claude", "--worktree");
   for (const job of [clean, dirty]) {
-    assert.equal(job.branch, `rex-pack/${job.id}`);
+    assert.equal(job.branch, `rexy/${job.id}`);
     assert.equal(job.workdir, join(w.state, "worktrees", basename(w.repo), job.id));
     assert.equal(job.origin_dir, w.repo);
     assert.equal(
@@ -1009,7 +1009,7 @@ test("prune keeps an old done job while its pane is open or its worktree is stil
 test("prune refuses linked state folders, never follows a row out of jobs/, and a dry run creates no state", async (t) => {
   const w = world(t, { turns: [report("old work")] });
   const none = join(w.root, "no-state");
-  const dry = await w.cli(["prune", "--older-than", "10ms", "--dry-run"], undefined, { REX_PACK_STATE_DIR: none });
+  const dry = await w.cli(["prune", "--older-than", "10ms", "--dry-run"], undefined, { REXY_STATE_DIR: none });
   assert.equal(dry.code, 0, dry.stderr);
   assert.deepEqual(dry.json.jobs, []);
   assert.equal(existsSync(none), false, "a dry run on missing state creates no folder or jobs.sqlite");
@@ -1024,7 +1024,7 @@ test("prune refuses linked state folders, never follows a row out of jobs/, and 
   // (a) A linked state folder, hosts folder, or stops folder is refused before anything is removed.
   const stateLink = join(w.root, "state-link");
   symlinkSync(w.state, stateLink);
-  const linkedState = await w.cli(["prune", "--older-than", "10ms"], undefined, { REX_PACK_STATE_DIR: stateLink });
+  const linkedState = await w.cli(["prune", "--older-than", "10ms"], undefined, { REXY_STATE_DIR: stateLink });
   assert.notEqual(linkedState.code, 0, linkedState.stdout);
   assert.match(linkedState.stderr, /not a plain folder; nothing was pruned/);
   for (const name of ["hosts", "stops"]) {
@@ -1326,6 +1326,6 @@ test("worktree subfolder: a linked repository folder cannot redirect worktree cr
   const run = await w.cli(["launch", "-w", "claude", "-t", "x", "--worktree"]);
   assert.notEqual(run.code, 0);
   assert.match(run.stderr + run.stdout, /worktree parent is a symlink/);
-  assert.equal(w.git("branch", "--list", "rex-pack/*"), "");
+  assert.equal(w.git("branch", "--list", "rexy/*"), "");
   assert.equal(w.git("status", "--porcelain"), "");
 });

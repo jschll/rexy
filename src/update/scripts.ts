@@ -1,11 +1,11 @@
-// The fixed POSIX scripts `rex-pack update` runs on each host, built from one shared prelude, plus the
+// The fixed POSIX scripts `rexy update` runs on each host, built from one shared prelude, plus the
 // sentinel framing that carries their output back through Rex scrollback.
 import { randomBytes } from "node:crypto";
 import { CLI_ADAPTERS, type CliTargetAdapter } from "./adapters.ts";
 import type { TargetSpec } from "./types.ts";
 
 export const OUTPUT_TAIL_BYTES = 256 * 1024;
-export const UPDATE_SESSION_PREFIX = "rex-pack-update-";
+export const UPDATE_SESSION_PREFIX = "rexy-update-";
 export const NONINTERACTIVE_ENV: Readonly<Record<string, string>> = {
   CI: "1",
   NONINTERACTIVE: "1",
@@ -102,7 +102,7 @@ function processMatcher(): string {
       if (b ~ /^(node|nodejs|bun|deno)$/) return t ~ /^(-e|--eval|-p|--print)$/
       return t ~ /^(-c|-[a-z]*c)$/
     }
-    function selfcli(p) { return p ~ /(^|\/)rex-pack$/ || p ~ /\/rex-pack\/dist\/cli\.js$/ }
+    function selfcli(p) { return p ~ /(^|\/)rexy$/ || p ~ /\/rexy\/dist\/cli\.js$/ }
     function helper(p) { return p ~ /\.app\/Contents\// || p ~ /Crashpad|ShipIt|ChatGPT for Chrome|Grok Bot/ }
     function cls(exe, script,   b, s) {
       b = base(exe); s = base(script)
@@ -286,12 +286,12 @@ probe_rex() {
 const PROBE_MAIN = sh`
 nonce=$1; flags=$2
 shift 2
-case "$nonce" in ''|*[!A-Za-z0-9]*) echo "rex-pack update probe: bad nonce" >&2; exit 2 ;; esac
+case "$nonce" in ''|*[!A-Za-z0-9]*) echo "rexy update probe: bad nonce" >&2; exit 2 ;; esac
 unset REX_SERVER MUSE_LAUNCHER_INSTALL
 export MUSE_NO_AUTO_UPDATE=1 MUSE_LOGIN=0 MISE_AUTO_INSTALL=0 CI=1 NONINTERACTIVE=1 HOMEBREW_NO_AUTO_UPDATE=1 GIT_TERMINAL_PROMPT=0 DEBIAN_FRONTEND=noninteractive
 self=$$
 work=$(mktemp -d 2>/dev/null || mktemp -d -t rpupd 2>/dev/null) || work=""
-[ -n "$work" ] && [ -d "$work" ] || { echo "rex-pack update probe: could not create a temp dir" >&2; exit 3; }
+[ -n "$work" ] && [ -d "$work" ] || { echo "rexy update probe: could not create a temp dir" >&2; exit 3; }
 trap 'rm -rf "$work"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -327,7 +327,7 @@ if ps -axo pid=,ppid=,args= >"$work/ps" 2>/dev/null || ps -eo pid=,ppid=,args= >
 fi
 jobs_state=skipped; jobs_pairs='[]'
 case "$flags" in *d*)
-  jobs_db="$\{REX_PACK_STATE_DIR:-$\{XDG_STATE_HOME:-$HOME/.local/state}/rex-pack}/jobs.sqlite"
+  jobs_db="$\{REXY_STATE_DIR:-$\{XDG_STATE_HOME:-$HOME/.local/state}/rexy}/jobs.sqlite"
   if [ ! -e "$jobs_db" ]; then jobs_state=absent
   elif ! s_exe=$(verified_tool sqlite3); then jobs_state=no_sqlite
   elif bounded 15 "$work/jobs" "$s_exe" -readonly -cmd ".timeout 3000" "$jobs_db" \
@@ -348,7 +348,7 @@ const PROBE_SCRIPT = PRELUDE + PROBE_CLI + PROBE_REX + PROBE_MAIN;
 
 export function probeArgs(nonce: string, flags: string, targets: TargetSpec[]): string[] {
   const groups = targets.flatMap((t) => [t.id, t.kind, t.cli ?? "-", t.command, t.customWrapper ? "1" : "0"]);
-  return ["/bin/sh", "-c", PROBE_SCRIPT, "rex-pack-probe", nonce, flags || "-", ...groups];
+  return ["/bin/sh", "-c", PROBE_SCRIPT, "rexy-probe", nonce, flags || "-", ...groups];
 }
 
 export const ARCHIVE_SCRIPT =
@@ -401,10 +401,10 @@ export const REMOTE_WRAPPER =
   sh`
 nonce=$1; secs=$2; cwd=$3; expect_host=$4
 shift 4
-case "$nonce" in ''|*[!A-Za-z0-9]*) echo "rex-pack update: bad nonce" >&2; exit 2 ;; esac
+case "$nonce" in ''|*[!A-Za-z0-9]*) echo "rexy update: bad nonce" >&2; exit 2 ;; esac
 case "$secs" in ''|*[!0-9]*) secs=180 ;; esac
 unset REX_SERVER
-work=$(mktemp -d 2>/dev/null || mktemp -d -t rpupd 2>/dev/null) || { echo "rex-pack update: could not create a temp dir" >&2; exit 3; }
+work=$(mktemp -d 2>/dev/null || mktemp -d -t rpupd 2>/dev/null) || { echo "rexy update: could not create a temp dir" >&2; exit 3; }
 rc=0; to=false; host_check=ok; cancelled=false; pid=""
 : >"$work/out"; : >"$work/err"
 if [ -n "$expect_host" ]; then
@@ -417,7 +417,7 @@ fi
 sig_tree() { [ -n "$pid" ] && kill -"$1" -"$pid" 2>/dev/null; return 0; }
 on_cancel() { cancelled=true; sig_tree TERM; ( sleep 5; sig_tree KILL ) </dev/null >/dev/null 2>&1 & }
 if [ "$host_check" != ok ]; then
-  rc=125; echo "rex-pack update: this host's Rex server did not confirm the expected host ID; nothing was run" >"$work/err"
+  rc=125; echo "rexy update: this host's Rex server did not confirm the expected host ID; nothing was run" >"$work/err"
 elif [ -n "$cwd" ] && ! cd "$cwd" 2>"$work/err"; then rc=126
 else
   trap 'on_cancel' HUP INT TERM
@@ -429,7 +429,7 @@ else
   set +m
   if ! kill -0 -"$pid" 2>/dev/null && kill -0 "$pid" 2>/dev/null; then
     kill -KILL "$pid" 2>/dev/null; rc=125
-    echo "rex-pack update: the command did not get its own process group; it was stopped" >>"$work/err"
+    echo "rexy update: the command did not get its own process group; it was stopped" >>"$work/err"
   fi
   wait "$pid"; w_rc=$?; [ "$rc" = 125 ] || rc=$w_rc
   while kill -0 "$pid" 2>/dev/null; do wait "$pid"; rc=$?; done
@@ -456,10 +456,10 @@ export const VERSION_READ_SCRIPT =
   sh`
 unset REX_SERVER
 p=$1; name=$1; shift
-case "$p" in /*) ;; *) p=$(command -v "$p" 2>/dev/null) || { echo "rex-pack update: $name was not found" >&2; exit ${SHIM_REFUSED_EXIT}; } ;; esac
+case "$p" in /*) ;; *) p=$(command -v "$p" 2>/dev/null) || { echo "rexy update: $name was not found" >&2; exit ${SHIM_REFUSED_EXIT}; } ;; esac
 case "$p" in /*) ;; *) exit ${SHIM_REFUSED_EXIT} ;; esac
-not_shim "$p" || { echo "rex-pack update: $p is a version-manager shim, so it was not run" >&2; exit ${SHIM_REFUSED_EXIT}; }
-[ -f "$p" ] && [ -x "$p" ] || { echo "rex-pack update: $p is not an executable" >&2; exit ${SHIM_REFUSED_EXIT}; }
+not_shim "$p" || { echo "rexy update: $p is a version-manager shim, so it was not run" >&2; exit ${SHIM_REFUSED_EXIT}; }
+[ -f "$p" ] && [ -x "$p" ] || { echo "rexy update: $p is not an executable" >&2; exit ${SHIM_REFUSED_EXIT}; }
 exec "$p" "$@"
 `;
 

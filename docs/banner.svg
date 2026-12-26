@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t d">
-  <title id="t">rex-pack</title>
+  <title id="t">rexy</title>
   <desc id="d">A big friendly T-rex conductor in a bow tie waves a baton at a pack of three smaller dinosaur agents, Claude, Codex and Neon, each working in its own terminal pane. Tasks flow out from the baton and reports flow back. Tagline: Orchestrate agents, in Rex.</desc>
   <style>
     text { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace; }
@@ -171,7 +171,7 @@
     <path d="M609.8 316l8 -8 8 8z" fill="#0e0a26" fill-opacity=".85"/>
     <rect x="492.8" y="316" width="250" height="34" rx="11" fill="#0e0a26" fill-opacity=".85" stroke="#fff" stroke-opacity=".14"/>
     <path d="M508.8 328l5 5-5 5" fill="none" stroke="#FF9C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="521.8" y="338" font-size="13.5" fill="#efe8ff">rex-pack wait $A $B $C</text>
+    <text x="521.8" y="338" font-size="13.5" fill="#efe8ff">rexy wait $A $B $C</text>
     <rect class="blink" x="720.8" y="326" width="8" height="15" rx="1" fill="#efe8ff"/>
   </g>
   <g>

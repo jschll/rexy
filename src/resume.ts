@@ -181,14 +181,14 @@ function continuationDispatched(events: readonly LogEvent[], continuationId: str
 function paneHoldReason(job: Job, screenSaved: boolean): string {
   const files = screenSaved ? "screen.txt and result.md in the job folder" : "the job folder";
   return job.provider === "agy"
-    ? `agy runs in pane mode, which rex-pack can't resume. Inspect ${files}, or run \`agy --resume <id>\` yourself; rex-pack doesn't record a verified agy conversation ID in pane mode`
-    : `${job.provider} runs in pane mode, which rex-pack can't resume; inspect the pane output and ${screenSaved ? "screen.txt and " : ""}result.md`;
+    ? `agy runs in pane mode, which rexy can't resume. Inspect ${files}, or run \`agy --resume <id>\` yourself; rexy doesn't record a verified agy conversation ID in pane mode`
+    : `${job.provider} runs in pane mode, which rexy can't resume; inspect the pane output and ${screenSaved ? "screen.txt and " : ""}result.md`;
 }
 
 const hold = (reason: string): ResumeDecision => ({ action: "hold", reason });
 const none = (reason: string): ResumeDecision => ({ action: "none", reason });
 const capReason = (count: number) =>
-  `${count} automatic resumes in the last ${AUTO_RESUME_WINDOW_MS / 60_000} minutes; run rex-pack resume manually if appropriate`;
+  `${count} automatic resumes in the last ${AUTO_RESUME_WINDOW_MS / 60_000} minutes; run rexy resume manually if appropriate`;
 
 /** Apply every resume guard rail in priority order. A stopped job is never resumed, in either mode. */
 export function evaluateResume(input: ResumeEvalInput): ResumeDecision {
@@ -231,7 +231,7 @@ export function evaluateResume(input: ResumeEvalInput): ResumeDecision {
   if (input.undeliveredRequest === true) return hold("pending or undelivered approval/question callback");
   if (input.providerExitUnconfirmed) return hold("previous provider process group could not be confirmed exited");
   if (mode === "auto" && input.paneGoneWithoutCrash === true) {
-    return hold("pane disappeared without confirmed crash evidence; run rex-pack resume manually if appropriate");
+    return hold("pane disappeared without confirmed crash evidence; run rexy resume manually if appropriate");
   }
   const nextTurn = events.findIndex((event, i) => i > index && event.type === "turn.accepted");
   const identity = sessionIdentity(events, nextTurn < 0 ? events.length : nextTurn);

@@ -1,9 +1,9 @@
-# Contributing to rex-pack
+# Contributing to rexy
 
 ## 🧭 Quick start
 
 Use Node 26.15.1 or later. Earlier Node 26 builds have a [critical JSON.parse vulnerability](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
-For a dedicated install, follow the [update instructions](docs/install.md#updating-rex-pack).
+For a dedicated install, follow the [update instructions](docs/install.md#updating-rexy).
 For development, use `npm run build` and `node dist/cli.js` from your worktree. If you use
 `npm link`, repeat it after switching Node versions. Keep linked development builds separate
 from the install you use to run workers.
@@ -34,7 +34,7 @@ existing failures separately. Preserve macOS behavior and test coverage. A Linux
 in the optional full suite does not by itself block a release.
 
 **Live verification** uses real Rex panes and signed-in CLIs on macOS. Get permission before
-running `REX_PACK_LIVE=1 npm run test:live` because worker turns consume quota.
+running `REXY_LIVE=1 npm run test:live` because worker turns consume quota.
 See [docs/live-verification.md](docs/live-verification.md).
 
 ## 🏗️ Architecture
@@ -97,7 +97,7 @@ Subsystem commands live in `src/mcp/cli.ts`, `src/stack/cli.ts`, `src/update/cli
 ### 4. A new MCP tool
 
 1. Add one `defineTool({...})` entry to `TOOLS` in `src/mcp/tools.ts`, calling into `ops.ts`.
-2. Document the tool in `skills/rex-pack/SKILL.md` and `README.md`.
+2. Document the tool in `skills/rexy/SKILL.md` and `README.md`.
 
 `TOOL_NAMES` derives from `TOOLS`; `sync/mcp-skill-tools` fails until both docs list the tool.
 
@@ -132,12 +132,12 @@ unused imports/variables, `noExplicitAny`, empty blocks, and switch hygiene.
 |---|---|
 | `arch/layer-dag` | Imports point down the layer graph; Layer 0 does no I/O; Layer 4 siblings stay isolated (`mcp` reaches only the `usage/index.ts` and `stack/index.ts` facades); host runtime stays provider-agnostic |
 | `arch/no-cycles` | Zero import cycles in `src/` |
-| `arch/no-test-code-in-src` | No `fake.ts` files or test hooks (`REX_PACK_FAKE_*`, `--fake`, ...) in `src/` |
+| `arch/no-test-code-in-src` | No `fake.ts` files or test hooks (`REXY_FAKE_*`, `--fake`, ...) in `src/` |
 | `budget/file-loc` | Each `src/` file is at most 600 lines (`src/providers/claude.ts`: 680) |
 | `budget/function-loc` | Each function body is at most 100 lines |
 | `budget/no-transport-branching` | `jobs.ts` and `ops.ts` never branch on the transport name |
 | `sec/no-mcp-token-flag` | MCP CLI and service never accept a `--token` flag |
-| `sec/mcp-env-scrub` | `REX_PACK_MCP_TOKEN` is scrubbed at startup; services never embed tokens or Rex env |
+| `sec/mcp-env-scrub` | `REXY_MCP_TOKEN` is scrubbed at startup; services never embed tokens or Rex env |
 | `sec/mcp-http-no-cwd` | HTTP mode uses `cwd: null` and never falls back to `process.cwd()` or client roots |
 | `sec/mcp-stdio-gate` | stdio mode keeps its strict `REX_BLOCK` gate |
 | `sec/mcp-sdk-redaction` | The installed MCP SDK still exposes the error-redaction hook |

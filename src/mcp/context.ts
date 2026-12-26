@@ -75,9 +75,7 @@ interface HttpCallerApi {
 
 class ConfigReadError extends Error {
   constructor(path: string) {
-    super(
-      `invalid rex-pack config: ${path} could not be read or parsed; run \`rex-pack config\` in a terminal to see why`,
-    );
+    super(`invalid rexy config: ${path} could not be read or parsed; run \`rexy config\` in a terminal to see why`);
     this.name = "ConfigReadError";
   }
 }
@@ -143,7 +141,7 @@ function workerOpener(deps: McpDeps, read: () => Config, base: Omit<Ctx, StoreKe
 export function stdioCaller(server: McpServer, deps: McpDeps = {}): CallerContext {
   const env = deps.env ?? process.env;
   const parentBlock = deps.parentBlock ?? env.REX_BLOCK?.trim() ?? "";
-  const parentIdentity = env.REX_PACK_PARENT_ID || env.REX_SESSION || null;
+  const parentIdentity = env.REXY_PARENT_ID || env.REX_SESSION || null;
   const parentCwd = deps.parentCwd ?? process.cwd();
   const readConfig = safeConfigLoader(deps.loadConfig ?? (() => defaultLoadConfig()));
   const rex = () => deps.rexFactory?.(parentBlock) ?? cliRex("");
@@ -164,14 +162,14 @@ export function stdioCaller(server: McpServer, deps: McpDeps = {}): CallerContex
   };
 }
 
-/** `defaultDir`, REX_PACK_MCP_DEFAULT_DIR, config `mcp.defaultDir`, ~/Developer, then ~; never process.cwd(). */
+/** `defaultDir`, REXY_MCP_DEFAULT_DIR, config `mcp.defaultDir`, ~/Developer, then ~; never process.cwd(). */
 export function resolveHttpDefaultDir(
   opts: { defaultDir?: string; env?: NodeJS.ProcessEnv; config?: Config; homeDir?: string } = {},
 ): string {
   const home = opts.homeDir ?? homedir();
   const sources: Array<[string, string | undefined]> = [
     ["--default-dir", opts.defaultDir],
-    ["REX_PACK_MCP_DEFAULT_DIR", (opts.env ?? process.env).REX_PACK_MCP_DEFAULT_DIR],
+    ["REXY_MCP_DEFAULT_DIR", (opts.env ?? process.env).REXY_MCP_DEFAULT_DIR],
     ["config mcp.defaultDir", opts.config?.mcp?.defaultDir],
   ];
   for (const [source, raw] of sources) {

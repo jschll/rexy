@@ -52,7 +52,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   const accepted = { commandId: params?.commandId, status: "accepted" };
   switch (method) {
     case "initialize":
-      assert.equal(params.clientInfo.name, "rex_pack");
+      assert.equal(params.clientInfo.name, "rexy");
       assert.deepEqual(params.capabilities, { experimentalApi: true, userInputDialogs: false });
       reply(fixture.initialize);
       break;

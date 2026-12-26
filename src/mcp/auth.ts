@@ -78,16 +78,16 @@ export interface TokenSource {
   env?: NodeJS.ProcessEnv;
 }
 
-/** SAFETY: REX_PACK_MCP_TOKEN leaves `env` here, so no Rex or provider child ever inherits it. */
+/** SAFETY: REXY_MCP_TOKEN leaves `env` here, so no Rex or provider child ever inherits it. */
 export function loadBearerToken(opts: TokenSource = {}): string | null {
   const env = opts.env ?? process.env;
-  const fromEnv = env.REX_PACK_MCP_TOKEN;
-  delete env.REX_PACK_MCP_TOKEN;
+  const fromEnv = env.REXY_MCP_TOKEN;
+  delete env.REXY_MCP_TOKEN;
   if (opts.tokenFile !== undefined) return readTokenFile(opts.tokenFile);
-  if (fromEnv !== undefined) return validateToken(fromEnv, "REX_PACK_MCP_TOKEN");
-  const file = env.REX_PACK_MCP_TOKEN_FILE;
+  if (fromEnv !== undefined) return validateToken(fromEnv, "REXY_MCP_TOKEN");
+  const file = env.REXY_MCP_TOKEN_FILE;
   if (file === undefined) return null;
-  if (!file.trim()) throw new HttpConfigError("REX_PACK_MCP_TOKEN_FILE is empty");
+  if (!file.trim()) throw new HttpConfigError("REXY_MCP_TOKEN_FILE is empty");
   return readTokenFile(file);
 }
 

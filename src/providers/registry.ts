@@ -48,11 +48,11 @@ export const agyAcp: AcpAgent = {
   signInHint: "Run `agy` to sign in.",
   addJobDirectory: {
     required:
-      "agy acp does not advertise additionalDirectories; update agy or use `rex-pack config set agy.transport pane`",
+      "agy acp does not advertise additionalDirectories; update agy or use `rexy config set agy.transport pane`",
   },
   splitModelEffort: true,
   approvalModes: { auto: "auto" },
-  modeUnavailableHint: "agy auto mode is unavailable here; use `rex-pack config set agy.transport pane`",
+  modeUnavailableHint: "agy auto mode is unavailable here; use `rexy config set agy.transport pane`",
   // SAFETY: agy acp runs workspace hooks, plugins, custom agents, MCP servers, and customization
   // redirects with no CLI flag to suppress them, so fail closed unless --trust-hooks was passed.
   hasProjectCode: hasAgyProjectConfig,
@@ -177,7 +177,7 @@ export const PROVIDERS = {
     async checkAuth(command, timeoutMs = 10_000) {
       let workdir: string;
       try {
-        workdir = mkdtempSync(join(tmpdir(), "rex-pack-agy-auth-"));
+        workdir = mkdtempSync(join(tmpdir(), "rexy-agy-auth-"));
       } catch {
         return "unverified";
       }

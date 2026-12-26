@@ -103,7 +103,7 @@ interface Dirs {
 }
 
 function dirs(t: TestContext, id: string): Dirs {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), `rex-pack-contract-${id}-`)));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), `rexy-contract-${id}-`)));
   const workdir = join(root, "work");
   const jobDir = join(root, "job");
   mkdirSync(workdir);
@@ -829,7 +829,7 @@ test("claude: SDK failure gives a checkout repair and quotes the actual worker's
     class: "not_installed",
     code: "claude_sdk_import",
     retryable: false,
-    message: /^(?!.*sensitive-output).*npm ci && npm run build.*rex-pack config set 'opus \$\(false\)\.transport' pane/,
+    message: /^(?!.*sensitive-output).*npm ci && npm run build.*rexy config set 'opus \$\(false\)\.transport' pane/,
   });
   assert.deepEqual(h.installed.claude?.launches(), []);
 });
@@ -1481,7 +1481,7 @@ test(
       const refused = harness(t, "agy", { name, prompts: [], approvals: "auto" });
       await assert.rejects(refused.session.open(), {
         class: "provider",
-        message: /mode auto.*rex-pack config set agy\.transport pane/,
+        message: /mode auto.*rexy config set agy\.transport pane/,
       });
     }
 
@@ -1657,7 +1657,7 @@ test("agy: worker defaults to structured ACP, ask falls back to pane unless stru
   assert.ok(listWorkers({ workers: { agy: { approvals: "ask" } } }).some((w) => w.name === "agy"));
   assert.throws(
     () => resolveWorker("agy", { workers: { agy: { transport: "structured" } } }, undefined, undefined, "ask"),
-    /does not provide ask-first approvals over ACP; use `rex-pack config set agy\.transport pane` for ask-first/,
+    /does not provide ask-first approvals over ACP; use `rexy config set agy\.transport pane` for ask-first/,
   );
 
   const pane = resolveWorker("agy", { workers: { agy: { transport: "pane" } } }, "gemini-4-neon-xhigh");
@@ -1682,7 +1682,7 @@ test(
     const artifactsExisted = existsSync(artifactsDir);
     mkdirSync(artifactsDir, { recursive: true });
     const state = realpathSync(mkdtempSync(join(artifactsDir, "agy-launch-")));
-    const workRoot = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-agy-launch-")));
+    const workRoot = realpathSync(mkdtempSync(join(tmpdir(), "rexy-agy-launch-")));
     const workdir = join(workRoot, "work");
     const binDir = join(workRoot, "bin");
     const id = `agy-${randomUUID().slice(0, 8)}`;

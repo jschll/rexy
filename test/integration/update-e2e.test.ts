@@ -1,4 +1,4 @@
-// The built `rex-pack update` end to end: `node dist/cli.js update` as a child process against a
+// The built `rexy update` end to end: `node dist/cli.js update` as a child process against a
 // sandbox of fake CLIs (native, npm prefix, mise shim, Homebrew keg, custom wrapper), a stateful fake
 // `rex` (server status, hosts, temporary sessions, restarts), fake supervisors, and a `ps` that only
 // shows sandbox processes. The archive and remote-wrapper scripts run for real under /bin/sh.
@@ -82,7 +82,7 @@ function script(path: string, body: string): string {
 }
 
 function sandbox(t: TestContext, workers: object = {}): Sandbox {
-  const root = realpathSync(tempDir(t, "rex-pack-update-e2e-"));
+  const root = realpathSync(tempDir(t, "rexy-update-e2e-"));
   const [bin, home, state] = [join(root, "bin"), join(root, "home"), join(root, "state")];
   for (const dir of [bin, home, state, join(root, "ver"), join(root, "sessions")]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(root, "config.json"), JSON.stringify({ workers }));
@@ -93,8 +93,8 @@ function sandbox(t: TestContext, workers: object = {}): Sandbox {
     PATH: [...paths, "/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(":"),
     HOME: home,
     TMPDIR: process.env.TMPDIR,
-    REX_PACK_CONFIG: join(root, "config.json"),
-    REX_PACK_STATE_DIR: state,
+    REXY_CONFIG: join(root, "config.json"),
+    REXY_STATE_DIR: state,
     FAKE_ROOT: root,
     REAL_PS,
     LEAK_TOKEN: TOKEN,
@@ -865,7 +865,7 @@ test("invalid flag combinations and values exit 2 with a clear message and chang
   for (const [name, args, message] of A5_REFUSALS) {
     const r = await run(sb, args);
     assert.equal(r.code, 2, `${name}: ${r.stdout}\n${r.stderr}`);
-    assert.match(r.stderr, /^rex-pack: update: /, name);
+    assert.match(r.stderr, /^rexy: update: /, name);
     assert.match(r.stderr, message, name);
     assert.equal(r.stdout, "", name);
   }
@@ -945,7 +945,7 @@ const D5_LONG_COMMAND =
   "'/Users/jesse/Library/Application Support/some very long folder name/that keeps going and going' " +
   "install -g @openai/codex@latest";
 const D5_LONG_LOG =
-  "/Users/jesse/.local/state/rex-pack/updates/20261201T000000Z-abcdef/" +
+  "/Users/jesse/.local/state/rexy/updates/20261201T000000Z-abcdef/" +
   "0123456789abcdef-codex-with-a-really-long-name-that-must-wrap.log";
 const D5_UTF8 = (width: number): RenderOptions => ({ width, color: true, utf8: true, tty: true });
 const D5_PLAIN = (width: number): RenderOptions => ({ width, color: false, utf8: false, tty: false });
@@ -967,7 +967,7 @@ const d5Flat = (text: string): string => text.replace(D5_ESC, "").replace(/\s+/g
 
 /** Each `[ok]`/`[--]`/`[!!]` record before the summary, joined with its indented continuation lines. */
 function d5SettledRecords(text: string): string[] {
-  const end = text.search(/^rex-pack update \| finished/m);
+  const end = text.search(/^rexy update \| finished/m);
   const records: string[] = [];
   let open = false;
   for (const line of (end >= 0 ? text.slice(0, end) : text).split("\n")) {
@@ -1087,7 +1087,7 @@ function d5Report(): ExecutedUpdateReport {
   ];
   return {
     ...{ runId: "run", startedAt: "2026-12-01T00:00:00.000Z", finishedAt: "2026-12-01T00:01:03.000Z" },
-    ...{ dryRun: false, exitCode: 1, hosts, logDir: "/Users/jesse/.local/state/rex-pack/updates/run" },
+    ...{ dryRun: false, exitCode: 1, hosts, logDir: "/Users/jesse/.local/state/rexy/updates/run" },
     summary: summarizeReport({ hosts }),
   };
 }
@@ -1187,7 +1187,7 @@ test("the built CLI fits 40..120 columns and writes zero escapes through a pipe 
       assert.equal(r.code, 0, `${what}: ${r.stderr}`);
       d5AssertPlain(r.stdout, what);
       d5AssertFits(r.stdout, width, what);
-      assert.match(r.stdout, /^rex-pack update \| checking hosts\.\.\.\n/, what);
+      assert.match(r.stdout, /^rexy update \| checking hosts\.\.\.\n/, what);
       assert.match(r.stdout, /\[local\] /, what);
       assert.match(d5Flat(r.stdout), /Dry run: nothing was changed\./, what);
       assert.match(r.stdout, /^ {4}\$ /m, `${what} shows the commands it would run`);
@@ -1217,7 +1217,7 @@ test("in a sized PTY the live frame redraws within the width, and a short termin
   const live = pty("40x60");
   assert.equal(live.code, 0, live.stdout);
   assert.ok(live.stdout.includes("\x1b[1A"), "the live frame is redrawn in place");
-  assert.match(live.stdout, /🦖 rex-pack update/);
+  assert.match(live.stdout, /🦖 rexy update/);
   d5AssertFits(live.stdout, 60, "live PTY");
   assert.match(d5Flat(live.stdout), /✅ claude +2\.1\.0 → 2\.1\.5/);
   assertNoLeaks(live.stdout, "live PTY");
@@ -1271,8 +1271,8 @@ test("renderPlan, renderLiveFrame, renderSummary, and renderSettledLine fit ever
   const summary = renderSummary(d5Report(), D5_PLAIN(100));
   assert.match(d5Flat(summary), /1 updated \| 1 already latest \| 2 skipped \| 1 restart pending \| 1 failed/);
   assert.match(summary, /\[!!\] codex/);
-  assert.match(renderPlan(d5Plan(), D5_PLAIN(100)), /^rex-pack update \| 3 hosts/);
-  assert.match(renderPlan(d5Plan(), D5_UTF8(100)), /🦖 rex-pack update/);
+  assert.match(renderPlan(d5Plan(), D5_PLAIN(100)), /^rexy update \| 3 hosts/);
+  assert.match(renderPlan(d5Plan(), D5_UTF8(100)), /🦖 rexy update/);
   assert.match(renderSettledLine("afk", d5Result("codex", { status: "failed" }), D5_PLAIN(40)), /^\[!!\] afk \/ codex/);
 });
 
@@ -1369,7 +1369,7 @@ test("createLiveDisplay is append-only ASCII with zero escapes for every plain m
     assert.equal(timers.active, false, `${name}: no spinner timer in plain mode`);
     d5AssertPlain(stream.text, name);
     d5AssertFits(stream.text, 40, name);
-    assert.match(stream.text, /^rex-pack update \| checking hosts\.\.\.\n/, name);
+    assert.match(stream.text, /^rexy update \| checking hosts\.\.\.\n/, name);
     const text = d5Flat(stream.text);
     assert.match(text, /\[ok\] Mercury\.local \/ claude: 2\.1\.330 -> 2\.1\.332 \(12\.1s\)/, name);
     assert.match(text, /\[!!\] Mercury\.local \/ codex: failed:/, name);
@@ -1471,7 +1471,7 @@ test("discovery errors, cleanup warnings, and pending restarts are named plainly
       "Could not list Rex hosts (exit 1); only this machine is available",
       "mini is the same machine as mini.local; updating it once",
     ],
-    cleanupWarnings: ["could not confirm cleanup of Rex session rex-pack-update-x on afk: no reply"],
+    cleanupWarnings: ["could not confirm cleanup of Rex session rexy-update-x on afk: no reply"],
   };
   const p = { ...d5Plan(true), ...notices };
   const r = { ...d5Report(), ...notices };
@@ -1480,7 +1480,7 @@ test("discovery errors, cleanup warnings, and pending restarts are named plainly
       const f = d5Flat(text);
       assert.match(f, /Fleet incomplete: Could not list Rex hosts/);
       assert.match(f, /Cleanup warnings/);
-      assert.match(f, /rex-pack-update-x on afk/);
+      assert.match(f, /rexy-update-x on afk/);
       assert.match(f, /same machine as mini\.local/);
       assert.ok(!f.includes("only this machine is available"), "the discovery error is not repeated as a warning");
       d5AssertFits(text, opts.width, "notices");
@@ -1539,7 +1539,7 @@ test("5b: a Pi update override in env or settings.json skips Pi as custom_update
 
   const fromEnv = await pi({ PI_SELF_UPDATE_COMMAND: "brew upgrade pi" });
   overridden(fromEnv, "PI_SELF_UPDATE_COMMAND");
-  assert.match(fromEnv.note ?? "", /custom update command .*rex-pack does not run it/);
+  assert.match(fromEnv.note ?? "", /custom update command .*rexy does not run it/);
   assert.equal(fromEnv.displayCommand, null);
 
   writeFileSync(settings, '{\n  "theme": "dark",\n  "selfUpdateCommand":\n    "brew upgrade pi"\n}\n');
@@ -1706,7 +1706,7 @@ test("5b: targets sharing one installation are updated once, and a busy member k
   assert.deepEqual([folded.status, folded.reason, folded.displayCommand], ["skipped", "in_use", null]);
   assert.match(
     folded.note ?? "",
-    /same installation as claude-pinned .*, which is in use \(in use \(1 active rex-pack job\)\)/,
+    /same installation as claude-pinned .*, which is in use \(in use \(1 active rexy job\)\)/,
   );
   const ran = await b5Report(sb, only);
   assert.equal(ran.code, 0, ran.out);
@@ -1843,7 +1843,7 @@ function c5Bound(sb: Sandbox, mode: string, token: string, over: Partial<Record<
     ...over,
   };
   const args = [mode, a.host, a.prev, a.manager, token, a.delay, a.within, C5_JOB];
-  return spawnSync("/bin/sh", ["-c", BOUND_RESTART_SCRIPT, "rex-pack-restart", ...args], {
+  return spawnSync("/bin/sh", ["-c", BOUND_RESTART_SCRIPT, "rexy-restart", ...args], {
     env: sb.env,
     encoding: "utf8",
     timeout: 60_000,
@@ -1851,7 +1851,7 @@ function c5Bound(sb: Sandbox, mode: string, token: string, over: Partial<Record<
 }
 
 const c5ReadStop = (sb: Sandbox, token: string) =>
-  spawnSync("/bin/sh", ["-c", READ_STOP_RESULT_SCRIPT, "rex-pack-stop-result", token], {
+  spawnSync("/bin/sh", ["-c", READ_STOP_RESULT_SCRIPT, "rexy-stop-result", token], {
     env: sb.env,
     encoding: "utf8",
   }).stdout.trim();
@@ -1896,13 +1896,13 @@ test("5c: BOUND_RESTART_SCRIPT checks host, instance, sessions, supervisor, and 
   assert.ok(Math.abs(expiry - (hostNow + 39)) <= 2, `the TTL is relative to the host clock: ${expiry} vs ${hostNow}`);
   assert.equal(c5ReadStop(sb, "tok1"), "none", "nothing is reported while the job waits for idle");
   c5Sessions(sb, 0);
-  const result = join(sb.home, ".local", "state", "rex-pack", "idle-stop-tok1");
+  const result = join(sb.home, ".local", "state", "rexy", "idle-stop-tok1");
   await c5WaitFor(result);
   assert.equal(c5ReadStop(sb, "tok1"), "stopped");
   assert.equal(c5ReadStop(sb, "tok1"), "none", "a result is read once");
   assert.notEqual(c5State(sb).local.instance, "inst-1", "the idle server was stopped");
   assert.ok(sb.calls().includes("rex server stop --if-idle"));
-  assert.ok(sb.calls().some((c) => c.startsWith("launchctl remove com.superlogical.rex-pack.idle-stop.tok1")));
+  assert.ok(sb.calls().some((c) => c.startsWith("launchctl remove com.superlogical.rexy.idle-stop.tok1")));
 
   c5Sessions(sb, 3);
   const before = c5State(sb).local.instance;
@@ -1932,7 +1932,7 @@ esac`,
     const expiry = String(Math.floor(Date.now() / 1000) + ttl);
     const r = spawnSync(
       "/bin/sh",
-      ["-c", C5_JOB, "rex-pack-idle-stop", fake, host, "inst-1", result, String(delay), expiry],
+      ["-c", C5_JOB, "rexy-idle-stop", fake, host, "inst-1", result, String(delay), expiry],
       {
         env: { ...sb.env, ...env },
         encoding: "utf8",
@@ -2217,7 +2217,7 @@ exec ${quote(process.execPath)} "$FAKE_ROOT/fake-rex.mjs" "$@"`,
   const warnings = report.cleanupWarnings ?? [];
   assert.ok(
     warnings.some((w) =>
-      /could not confirm cleanup of Rex session rex-pack-update-\w+ \(\S+\) on afk: kill: no reply/.test(w),
+      /could not confirm cleanup of Rex session rexy-update-\w+ \(\S+\) on afk: kill: no reply/.test(w),
     ),
     JSON.stringify(warnings),
   );

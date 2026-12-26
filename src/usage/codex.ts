@@ -92,7 +92,7 @@ export const codexUsage: UsageSource = async (account, ctx) => {
   const stamp = () => new Date(ctx.now()).toISOString();
   if (account.command === null) return unknownReading("Codex isn't installed.", SOURCE, stamp());
   if (ctx.signal.aborted) return unknownReading("couldn't read usage.", SOURCE, stamp());
-  const env = Object.fromEntries(Object.entries(ctx.env).filter(([key]) => !key.startsWith("REX_PACK_")));
+  const env = Object.fromEntries(Object.entries(ctx.env).filter(([key]) => !key.startsWith("REXY_")));
   env.PATH = [env.PATH, dirname(process.execPath)].filter(Boolean).join(delimiter);
   if (account.configDir === null) delete env.CODEX_HOME;
   else env.CODEX_HOME = account.configDir;
@@ -121,7 +121,7 @@ export const codexUsage: UsageSource = async (account, ctx) => {
     rpc = server;
     const call = (method: string, params: unknown) =>
       Promise.race([server.call(method, params, ctx.timeoutMs), exited, aborted.promise]);
-    await call("initialize", { clientInfo: { name: "rex-pack", version: PACKAGE_VERSION } });
+    await call("initialize", { clientInfo: { name: "rexy", version: PACKAGE_VERSION } });
     server.notify("initialized");
     const accountRead = await call("account/read", { refreshToken: false });
     const early = earlyReason(asRecord(accountRead) ?? {});

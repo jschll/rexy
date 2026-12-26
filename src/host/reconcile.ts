@@ -266,7 +266,7 @@ export class Reconciler {
       default:
         return this.holdFor(
           uncertain
-            ? `rex-pack can't tell whether the provider got turn ${source}'s input${detail}; it was not sent again`
+            ? `rexy can't tell whether the provider got turn ${source}'s input${detail}; it was not sent again`
             : `the provider has no record of how turn ${source} ended${detail}`,
         );
     }

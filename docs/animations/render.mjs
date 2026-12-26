@@ -94,10 +94,10 @@ function pack(t) {
   b += pane(L.x, L.y, L.w, L.h, "your agent", C.mint);
   const lines = [
     [0.3, "› write the parser, tests, and docs", C.text],
-    [1.0, "  rex-pack launch -w claude …", C.dim],
-    [1.3, "  rex-pack launch -w codex …", C.dim],
-    [1.6, "  rex-pack launch -w muse …", C.dim],
-    [2.0, "  rex-pack wait …", C.dim],
+    [1.0, "  rexy launch -w claude …", C.dim],
+    [1.3, "  rexy launch -w codex …", C.dim],
+    [1.6, "  rexy launch -w muse …", C.dim],
+    [2.0, "  rexy wait …", C.dim],
   ];
   lines.forEach(([at, s, fill], i) => {
     const n = Math.floor(s.length * prog(t, at, at + 0.35));
@@ -138,7 +138,7 @@ function pack(t) {
   return frame(b, cap, co);
 }
 
-// ---------- scene 2: how rex-pack talks to each agent ----------
+// ---------- scene 2: how rexy talks to each agent ----------
 const PROTOCOLS = [
   { name: "Claude", proto: "Claude Agent SDK", color: C.orange },
   { name: "Codex", proto: "codex app-server", color: C.cyan },
@@ -147,10 +147,10 @@ const PROTOCOLS = [
 ];
 function transports(t) {
   let b = "";
-  b += text(40, 52, "Structured: rex-pack speaks each agent's protocol", { size: 22, weight: 700, fill: C.mint });
+  b += text(40, 52, "Structured: rexy speaks each agent's protocol", { size: 22, weight: 700, fill: C.mint });
   const hx = 60, hy = 80, hw = 300, hh = 300;
   b += pane(hx, hy, hw, hh, "worker pane", C.mint);
-  b += text(hx + 24, hy + 72, "rex-pack host", { size: 20, weight: 700 });
+  b += text(hx + 24, hy + 72, "rexy host", { size: 20, weight: 700 });
   b += text(hx + 24, hy + 102, "one per job", { size: 15, fill: C.dim });
   const feed = [["▶ turn started", C.text], ["✓ Read src/parser.ts", C.green], ["✓ Ran npm test", C.green], ["✋ approval? y / n", C.yellow], ["🎉 done · report saved", C.green]];
   const shown = Math.floor(((t % 8) / 8) * (feed.length + 1));
@@ -182,7 +182,7 @@ function transports(t) {
   b += packet(760, py + 60, 360, py + 60, prog(t % 4, 0.2, 1.0), C.yellow, "rex send");
   b += packet(360, py + 100, 760, py + 100, prog(t % 4, 1.6, 2.4), C.yellow, "rex status");
   b += rect(760, py + 34, 400, 90, { fill: C.panel, stroke: C.yellow, sw: 1.5 });
-  b += text(780, py + 70, "rex-pack types the brief", { size: 16 });
+  b += text(780, py + 70, "rexy types the brief", { size: 16 });
   b += text(780, py + 98, "and follows Rex's program status", { size: 16, fill: C.dim });
   const [cap, co] = captionAt(t, [[0, "Approvals, models, and errors arrive as data, not screen text"]]);
   return frame(b, cap, co);
@@ -232,11 +232,11 @@ function worktrees(t) {
   b += pill(L.x + L.w - 156, L.y + 48, "main untouched", C.mint, { size: 13 });
   const lines = [
     [0.3, "› build a 2-PR stack for webhooks", C.text],
-    [1.0, "  rex-pack stack add feat/schema", C.dim],
-    [1.7, "  rex-pack stack add feat/handler", C.dim],
-    [2.5, "  rex-pack launch -w claude …", C.dim],
-    [5.0, "  rex-pack stack diff 2", C.cyan],
-    [6.6, "  rex-pack stack restack && submit", C.dim],
+    [1.0, "  rexy stack add feat/schema", C.dim],
+    [1.7, "  rexy stack add feat/handler", C.dim],
+    [2.5, "  rexy launch -w claude …", C.dim],
+    [5.0, "  rexy stack diff 2", C.cyan],
+    [6.6, "  rexy stack restack && submit", C.dim],
   ];
   lines.forEach(([at, s, fill], i) => {
     const n = Math.floor(s.length * prog(t, at, at + 0.38));
@@ -257,8 +257,8 @@ function worktrees(t) {
   // Right side: shared worktrees root container.
   const R = { x: 560, y: 40, w: 600, h: 500 };
   b += rect(R.x, R.y, R.w, R.h, { r: 14, fill: C.panel, stroke: C.edge, sw: 2 });
-  b += text(R.x + 22, R.y + 34, "~/.rex-pack/worktrees/my-app/", { size: 18, weight: 700, fill: C.text });
-  b += text(R.x + 22, R.y + 56, "customizable via REX_PACK_WORKTREES_DIR · WT_HOME", { size: 13, fill: C.dim });
+  b += text(R.x + 22, R.y + 34, "~/.rexy/worktrees/my-app/", { size: 18, weight: 700, fill: C.text });
+  b += text(R.x + 22, R.y + 56, "customizable via REXY_WORKTREES_DIR · WT_HOME", { size: 13, fill: C.dim });
 
   // Card 1: s1 feat--schema
   const s1In = ease(prog(t, 1.0, 1.5));
@@ -334,7 +334,7 @@ const SCENES = { pack: [pack, 9], transports: [transports, 8], approvals: [appro
 
 for (const name of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES)) {
   const [scene, seconds] = SCENES[name];
-  const dir = mkdtempSync(join(tmpdir(), `rexpack-${name}-`));
+  const dir = mkdtempSync(join(tmpdir(), `rexy-${name}-`));
   const frames = Math.round(seconds * FPS);
   for (let i = 0; i < frames; i++) {
     const svg = join(dir, `f${String(i).padStart(4, "0")}.svg`);

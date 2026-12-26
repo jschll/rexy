@@ -268,7 +268,7 @@ export class ClaudeSession implements P.ProviderSession {
     this.receiveResult(deferred);
   }
   private startDrain(turn: Turn): void {
-    const message = "Claude could not cancel input added by rex-pack send; closed the session";
+    const message = "Claude could not cancel input added by rexy send; closed the session";
     const expire = () => {
       if (this.active !== turn) return;
       this.failStream({ class: "provider", code: "claude_steer_uncancelled", message, retryable: false });

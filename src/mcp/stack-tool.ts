@@ -1,4 +1,4 @@
-// The MCP `stack` tool: one schema and handler over the same stacked-PR ops as `rex-pack stack`.
+// The MCP `stack` tool: one schema and handler over the same stacked-PR ops as `rexy stack`.
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import type { Rex } from "../rex.ts";

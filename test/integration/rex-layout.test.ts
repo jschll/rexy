@@ -231,8 +231,8 @@ test("native board needs compatible layout, flavor and exchange schema on the se
   const board = (required: string[], type = "string") => ({
     creators: [
       {
-        name: "dev.rexpack",
-        flavors: [{ flavor: "dev.rexpack.board", ui: ["terminal"] }],
+        name: "dev.rexy",
+        flavors: [{ flavor: "dev.rexy.board", ui: ["terminal"] }],
         api: { methods: { health: {}, exchange: { input_schema: { properties: { data: { type } }, required } } } },
       },
     ],
@@ -279,8 +279,8 @@ test("opt-in checks plugin support, registers once, preserves edits and rolls ba
   const board = reply(["block", "types"], {
     creators: [
       {
-        name: "dev.rexpack",
-        flavors: [{ flavor: "dev.rexpack.board", ui: ["terminal"] }],
+        name: "dev.rexy",
+        flavors: [{ flavor: "dev.rexy.board", ui: ["terminal"] }],
         api: {
           methods: {
             health: {},
@@ -347,7 +347,7 @@ fi
   assert.equal(readFileSync(join(fake.dir, "reloads"), "utf8"), "reload\nreload\n");
   assert.ok(readFileSync(init, "utf8").startsWith(original));
   assert.equal(readFileSync(init, "utf8").match(/rex\.plugin/g)?.length, 1);
-  assert.match(readFileSync(file, "utf8"), /dev\.rexpack\.board/);
+  assert.match(readFileSync(file, "utf8"), /dev\.rexy\.board/);
   writeFileSync(file, "-- user changes");
   await assert.rejects(setupBoard(real), /Preserved/);
   assert.equal(readFileSync(file, "utf8"), "-- user changes");

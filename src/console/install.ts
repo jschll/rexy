@@ -22,10 +22,10 @@ const check = z.object({
     }),
   ),
 });
-const unavailable = "Board unavailable. Using worker panes. Run rex-pack doctor on the Rex server host.";
+const unavailable = "Board unavailable. Using worker panes. Run rexy doctor on the Rex server host.";
 const entry = (path: string) => lstatSync(path, { throwIfNoEntry: false });
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
-const managed = (text: string) => `-- Managed by rex-pack ${hash(text)}\n${text}`;
+const managed = (text: string) => `-- Managed by rexy ${hash(text)}\n${text}`;
 function read(file: string) {
   const stat = entry(file);
   if (!stat) return;
@@ -79,7 +79,7 @@ export async function setupBoard(opts: RunOptions = {}) {
   const update = previous !== next && previous !== source;
   if (!update && registered && loaded) return "Available";
   const mode = entry(init)?.mode;
-  const appended = `${original ?? ""}\n-- rex-pack worker board\n${register}\n`;
+  const appended = `${original ?? ""}\n-- rexy worker board\n${register}\n`;
   let wroteInit = false,
     wroteModule = false,
     created = false;
@@ -107,12 +107,12 @@ export async function setupBoard(opts: RunOptions = {}) {
       throw new Error("Rex configuration changed during setup.");
     const reload = await run(["config", "reload", "--json", "--autostart=false"], undefined, args);
     if (reload.code !== 0 && (loaded || !(await probeBoard(args))))
-      throw new Error("Rex reload unconfirmed. Check rex-pack doctor before retrying.");
+      throw new Error("Rex reload unconfirmed. Check rexy doctor before retrying.");
     for (let i = 0; i < 12; i++) {
       if (await probeBoard(args)) return "Available";
       await sleep(125);
     }
-    throw new Error("Rex did not advertise the worker board. Check rex-pack doctor.");
+    throw new Error("Rex did not advertise the worker board. Check rexy doctor.");
   } catch (error) {
     // Never undo a concurrent edit or repeat a reload after an ambiguous result.
     if (wroteInit && read(init) === appended) {

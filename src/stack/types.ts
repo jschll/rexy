@@ -109,7 +109,7 @@ export interface StackStepStatus {
   remote: { ref: string; ahead: number; behind: number } | null;
   pr: StackStatusPr | null;
   pr_error: string | null;
-  /** Active rex-pack jobs working in the step's worktree; null when the jobs database could not be read. */
+  /** Active rexy jobs working in the step's worktree; null when the jobs database could not be read. */
   jobs: StackJobRef[] | null;
 }
 

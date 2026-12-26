@@ -45,7 +45,7 @@ export interface FakeClaudeScript {
   fastModeState?: "on" | "off" | "cooldown";
   /** The account reported in the initialize reply. Default: a firstParty max plan. */
   account?: Record<string, unknown>;
-  /** The `get_usage` control reply, for `rex-pack usage` reads. Default: an empty reply. */
+  /** The `get_usage` control reply, for `rexy usage` reads. Default: an empty reply. */
   usage?: Record<string, unknown>;
   version?: string;
 }
@@ -54,7 +54,7 @@ export interface FakeClaudeLaunch {
   args: string[];
   cwd: string;
   pid: number;
-  /** Names (never values) of ANTHROPIC_*, CLAUDE*, and REX_* variables the process saw. */
+  /** Names (never values) of ANTHROPIC_*, CLAUDE*, REX_*, and REXY_* variables the process saw. */
   env: string[];
 }
 
@@ -69,7 +69,7 @@ const HELPER = fileURLToPath(import.meta.url);
 type Frame = Record<string, unknown>;
 
 export function fakeClaudeCli(t: TestContext, script: FakeClaudeScript = {}) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-fake-claude-")));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "rexy-fake-claude-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, "bin");
   mkdirSync(bin);
@@ -115,7 +115,7 @@ function cli(dir: string): void {
     cwd: process.cwd(),
     pid: process.pid,
     env: Object.keys(process.env)
-      .filter((k) => /^(ANTHROPIC_|CLAUDE|REX_)/.test(k))
+      .filter((k) => /^(ANTHROPIC_|CLAUDE|REX_|REXY_)/.test(k))
       .sort(),
   });
   if (args.join(" ") === "--version") {

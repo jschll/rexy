@@ -17,7 +17,7 @@ const NODE_VALUE_FLAGS = words(
 );
 const NODE_CODE_FLAGS = words("-e --eval -p --print");
 const SAFE_EXECUTABLES = words(
-  "git npm pnpm yarn bun npx node tsc tsx eslint prettier biome vitest jest mocha pytest python python3 uv pip cargo rustc rustfmt clippy go make cmake docker gh rg grep find ls cat head tail sed awk wc diff patch mkdir cp mv rm touch chmod tar zip unzip curl wget jq rex-pack",
+  "git npm pnpm yarn bun npx node tsc tsx eslint prettier biome vitest jest mocha pytest python python3 uv pip cargo rustc rustfmt clippy go make cmake docker gh rg grep find ls cat head tail sed awk wc diff patch mkdir cp mv rm touch chmod tar zip unzip curl wget jq rexy",
 );
 const SAFE_RUN_SCRIPTS = words("test build typecheck lint check format fmt dev start");
 const PACKAGE_RUN_TOOLS = words("npm pnpm yarn bun");
@@ -35,8 +35,7 @@ const SUBCOMMANDS: Record<string, string> = {
   docker:
     "build run exec ps images pull push stop start restart rm rmi logs inspect compose network volume system tag login logout version info cp create kill pause unpause stats top",
   gh: "pr issue repo run workflow release gist auth status search api browse label project cache ruleset codespace",
-  "rex-pack":
-    "run status wait report list ls send follow-up followup respond approve deny answer interrupt stop cleanup clean config workers help version",
+  rexy: "run status wait report list ls send follow-up followup respond approve deny answer interrupt stop cleanup clean config workers help version",
 };
 const PROGRESS_LABELS = words(
   "reading searching editing building compiling testing linting formatting installing fetching analyzing indexing running checking verifying uploading downloading thinking",

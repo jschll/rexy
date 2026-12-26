@@ -29,7 +29,7 @@ const UNREACHABLE = "Rex is unreachable; worker status could not be confirmed";
 const NO_FRESH_STATUS = "the worker reported no status for this turn, so its state could not be confirmed";
 const STOPPED_NOT_SENT = "the job was stopped, so the prompt was not sent";
 const UNCONFIRMED =
-  " (rex-pack pressed Enter to approve this write but could not confirm Rex delivered it; check the pane and answer the prompt there if it is still asking)";
+  " (rexy pressed Enter to approve this write but could not confirm Rex delivered it; check the pane and answer the prompt there if it is still asking)";
 const READY_RE = /for shortcuts|mode on|accept edits on|bypass permissions on|⏵⏵|⏸|^ *\? for( |$)/m;
 const TRUST_QUESTION =
   /trust this (folder|workspace|directory)|do you trust|trust the (files|contents)|1\.? trust and continue/i;

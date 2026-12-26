@@ -1,4 +1,4 @@
-// User settings: one small JSON file that people and agents edit directly or through `rex-pack config set`.
+// User settings: one small JSON file that people and agents edit directly or through `rexy config set`.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -34,7 +34,7 @@ export type WorkerConfig = z.infer<typeof WorkerConfig>;
 /** HTTP MCP server settings, edited by hand only. `defaultDir` anchors a remote caller's relative `dir`. */
 const McpConfig = z.strictObject({ defaultDir: z.string().min(1).optional() });
 
-/** `rex-pack stack` defaults: the restack/submit backend and the diff viewer (argv only, never a shell). */
+/** `rexy stack` defaults: the restack/submit backend and the diff viewer (argv only, never a shell). */
 const StackConfig = z.strictObject({
   backend: z.enum(["git", "graphite", "auto"]).optional(),
   diffCommand: z.string().min(1).optional(),
@@ -60,7 +60,7 @@ const FIELDS = [
 
 export function configPath(): string {
   const home = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
-  return process.env.REX_PACK_CONFIG ?? join(home, "rex-pack", "config.json");
+  return process.env.REXY_CONFIG ?? join(home, "rexy", "config.json");
 }
 
 export function loadConfig(path = configPath()): Config {

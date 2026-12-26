@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** The arguments rex-pack sends to each method. A server must accept all of them and require no others. */
+/** The arguments rexy sends to each method. A server must accept all of them and require no others. */
 const layoutArgs = {
   new_block: ["session_id", "flavor", "label", "options"],
   move_block: ["session_id", "block_id", "anchor_block_id", "direction"],
@@ -53,9 +53,9 @@ export function placementsIn(value: unknown): Map<string, Placement> | null {
   );
 }
 
-export const BOARD = "dev.rexpack.board";
+export const BOARD = "dev.rexy.board";
 const creator = z.object({
-  name: z.literal("dev.rexpack"),
+  name: z.literal("dev.rexy"),
   flavors: z.array(z.object({ flavor: z.string(), ui: z.array(z.string()) })),
   api: z.object({
     methods: z.object({

@@ -96,9 +96,9 @@ function environment(dir: string, runtime: string, cli: Release): NodeJS.Process
     REX_RUNTIME_DIR: runtime,
     REX_AUTOSTART: "false",
     REX_CONFIG: rexConfig,
-    REX_PACK_CONFIG: packConfig,
-    REX_PACK_STATE_DIR: join(dir, "state"),
-    REX_PACK_LIVE: "1",
+    REXY_CONFIG: packConfig,
+    REXY_STATE_DIR: join(dir, "state"),
+    REXY_LIVE: "1",
   };
 }
 
@@ -263,8 +263,8 @@ export async function runPair(
 }
 
 async function main() {
-  if (process.env.REX_PACK_LIVE !== "1") {
-    console.log("Skipped. With approval for nine turns, run REX_PACK_LIVE=1 npm run test:live:matrix");
+  if (process.env.REXY_LIVE !== "1") {
+    console.log("Skipped. With approval for nine turns, run REXY_LIVE=1 npm run test:live:matrix");
     return;
   }
   assert(process.platform === "darwin" && process.arch === "arm64", "requires macOS arm64");

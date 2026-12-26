@@ -9,28 +9,28 @@ import { cleanGitEnv, gitRepoRoot, isExecutableFile, resolveCommand, searchPath 
 
 export const ROOT = resolve(import.meta.dirname, "..");
 export const CLI = join(ROOT, "dist/cli.js");
-export const UPDATE = "rex-pack update --only rex-pack --yes";
-export const SKILL = join(ROOT, "skills/rex-pack");
+export const UPDATE = "rexy update --only rexy --yes";
+export const SKILL = join(ROOT, "skills/rexy");
 const entry = (path: string) => lstatSync(path, { throwIfNoEntry: false });
 const home = (env: NodeJS.ProcessEnv) => env.HOME || homedir();
 
 export function skillLinks(env: NodeJS.ProcessEnv, install = false, dryRun = false) {
   const available = isFile(join(SKILL, "SKILL.md"));
-  if (install && !available) throw new Error("Missing bundled skills/rex-pack/SKILL.md. Reinstall rex-pack.");
+  if (install && !available) throw new Error("Missing bundled skills/rexy/SKILL.md. Reinstall rexy.");
   return [".agents", ".claude"].map((dir) => {
-    const path = join(home(env), dir, "skills/rex-pack");
+    const path = join(home(env), dir, "skills/rexy");
     try {
       const stat = entry(path);
       if (stat?.isSymbolicLink() && available && canonicalPath(path) === SKILL) return { path, status: "linked" };
       if (stat)
-        return { path, status: "conflict", fix: "Inspect and move the existing skill before rex-pack install-skill." };
-      if (!install) return { path, status: "missing", fix: "rex-pack install-skill" };
+        return { path, status: "conflict", fix: "Inspect and move the existing skill before rexy install-skill." };
+      if (!install) return { path, status: "missing", fix: "rexy install-skill" };
       if (dryRun) return { path, status: "would-link" };
       mkdirSync(dirname(path), { recursive: true });
       symlinkSync(SKILL, path, "dir");
       return { path, status: "created" };
     } catch {
-      return { path, status: "error", fix: "Check permissions and retry rex-pack install-skill." };
+      return { path, status: "error", fix: "Check permissions and retry rexy install-skill." };
     }
   });
 }
@@ -44,12 +44,8 @@ export type ServiceCheck = (env: NodeJS.ProcessEnv, node: string, apply: boolean
 
 export function packageVersion() {
   const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-  if (
-    manifest.name !== "rex-pack" ||
-    typeof manifest.version !== "string" ||
-    manifest.bin?.["rex-pack"] !== "dist/cli.js"
-  )
-    throw new Error("Unrecognized rex-pack package.");
+  if (manifest.name !== "rexy" || typeof manifest.version !== "string" || manifest.bin?.rexy !== "dist/cli.js")
+    throw new Error("Unrecognized rexy package.");
   return manifest.version as string;
 }
 
@@ -85,12 +81,12 @@ function globalLink(path: string) {
 export function installation(env: NodeJS.ProcessEnv) {
   const version = packageVersion();
   const prefix = resolve(ROOT, "../../..");
-  const npmLayout = ROOT === join(prefix, "lib/node_modules/rex-pack");
-  const npmBin = join(prefix, "bin/rex-pack");
-  const onPath = resolveCommand("rex-pack", process.cwd(), searchPath(env.PATH));
+  const npmLayout = ROOT === join(prefix, "lib/node_modules/rexy");
+  const npmBin = join(prefix, "bin/rexy");
+  const onPath = resolveCommand("rexy", process.cwd(), searchPath(env.PATH));
   const git = !npmLayout && gitRepoRoot(ROOT);
   const gitRoot = git && git.checkout === ROOT;
-  const fallback = join(home(env), ".local/bin/rex-pack");
+  const fallback = join(home(env), ".local/bin/rexy");
   const launcher = npmLayout ? npmBin : onPath && readLauncher(onPath) ? onPath : fallback;
   const snapshot = npmLayout ? undefined : readLauncher(launcher);
   const linked = onPath && globalLink(onPath);
@@ -121,7 +117,7 @@ export function checkLauncher(install: Installation, node: string): PathCheck {
   if (!managed) {
     const fix =
       method === "npm-global"
-        ? "Check the prefix and reinstall with npm install -g --prefix PREFIX rex-pack."
+        ? "Reinstall from a Git checkout of jschll/rexy with npm ci && npm run install-cli."
         : "Inspect the launcher and run npm run install-cli in the checkout.";
     return { path, status: entry(path) ? "conflict" : "missing", fix };
   }
@@ -146,7 +142,7 @@ export function updateEnv(env: NodeJS.ProcessEnv) {
   const clean = cleanGitEnv(env);
   clean.PATH = searchPath(env.PATH).filter(isAbsolute).join(":");
   for (const key of Object.keys(clean)) {
-    if (/^(?:npm_config_|npm_package_|npm_lifecycle_|REX_PACK_MCP_TOKEN|NODE_OPTIONS$|NODE_PATH$)/i.test(key))
+    if (/^(?:npm_config_|npm_package_|npm_lifecycle_|REXY_MCP_TOKEN|NODE_OPTIONS$|NODE_PATH$)/i.test(key))
       delete clean[key];
   }
   return clean;

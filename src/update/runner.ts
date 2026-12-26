@@ -1,4 +1,4 @@
-// Orchestration for `rex-pack update`: plan every selected host in parallel, then run each host's
+// Orchestration for `rexy update`: plan every selected host in parallel, then run each host's
 // planned targets through executeTargetPipeline. Local Rex Server goes last, after remote hosts.
 import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync } from "node:fs";

@@ -72,11 +72,8 @@ export function validateState(spec: HostSpec, additionalRoots: string[] = []): v
 export function socketFor(hostDir: string, jobId: string, epoch = 1): string {
   const suffix = epoch === 1 ? "" : `-e${epoch}`;
   const socket = join(hostDir, `host${suffix}.sock`);
-  const fallback = join(tmpdir(), `rex-pack-${jobId}${suffix}.sock`);
-  const hashed = join(
-    "/tmp",
-    `rex-pack-${createHash("sha256").update(hostDir).digest("hex").slice(0, 32)}${suffix}.sock`,
-  );
+  const fallback = join(tmpdir(), `rexy-${jobId}${suffix}.sock`);
+  const hashed = join("/tmp", `rexy-${createHash("sha256").update(hostDir).digest("hex").slice(0, 32)}${suffix}.sock`);
   return [socket, fallback].find((path) => Buffer.byteLength(path) <= 100) ?? hashed;
 }
 
@@ -370,7 +367,7 @@ export function readStopIntent(stateDir: string, jobId: string): StopIntent | nu
   return { requestedAt: p.requestedAt, by: p.by!, ...(typeof p.reason === "string" ? { reason: p.reason } : {}) };
 }
 
-/** A live host of an older (or not yet known) protocol, which this rex-pack must not drive. */
+/** A live host of an older (or not yet known) protocol, which this rexy must not drive. */
 export interface LegacyHost {
   pid: number;
   protocolVersion: number | null;
@@ -421,7 +418,7 @@ export class LegacyHostError extends Error {
       ? `Let that host finish, or close its worker pane (or end process ${pid}), then try again.`
       : "Let that host finish or close its worker pane, then try again. Its process could not be verified, so check it before ending anything.";
     super(
-      `job ${jobId}'s host (${proc}, ${protocol}) may be from an older rex-pack that uses lock folders this version doesn't share, so this command could run at the same time as it. ${next}`,
+      `job ${jobId}'s host (${proc}, ${protocol}) may be from an older rexy that uses lock folders this version doesn't share, so this command could run at the same time as it. ${next}`,
     );
     this.name = "LegacyHostError";
     this.jobId = jobId;

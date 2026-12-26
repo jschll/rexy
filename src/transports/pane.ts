@@ -83,7 +83,7 @@ export class PaneTransport {
 
   preflight(ctx: Ctx, worker: Worker, located: string | null): void {
     if (ctx.skipInstallCheck || located !== null) return;
-    const where = `\`${worker.command}\` is not on PATH (see \`rex-pack workers\`)`;
+    const where = `\`${worker.command}\` is not on PATH (see \`rexy workers\`)`;
     throw new Error(`${worker.adapter.label} isn't installed here: ${where}`);
   }
 
@@ -276,8 +276,8 @@ export class PaneTransport {
       const look = screen ? "the saved screen and the job folder" : "the job folder";
       const manual =
         job.provider === "agy"
-          ? `agy runs in pane mode, which rex-pack doesn't resume by itself. Inspect ${look}, or run \`agy --resume <id>\` yourself; rex-pack doesn't record a verified agy conversation ID, so don't guess with --continue`
-          : `${job.provider} runs in pane mode, which rex-pack doesn't resume by itself; inspect ${look}`;
+          ? `agy runs in pane mode, which rexy doesn't resume by itself. Inspect ${look}, or run \`agy --resume <id>\` yourself; rexy doesn't record a verified agy conversation ID, so don't guess with --continue`
+          : `${job.provider} runs in pane mode, which rexy doesn't resume by itself; inspect ${look}`;
       const detail = `${outcome.detail}${screen}; ${manual}`;
       return { ...position, status: "exited", detail, interruptionReason: "pane_closed", heldForInspection: true };
     }

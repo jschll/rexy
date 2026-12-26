@@ -175,12 +175,12 @@ function world(t: TestContext) {
     PATH: `${rex.bin}:${claude.bin}:${process.env.PATH ?? ""}`,
     HOME: home,
     XDG_CONFIG_HOME: config,
-    REX_PACK_STATE_DIR: state,
-    REX_PACK_CONFIG: join(config, "config.json"),
+    REXY_STATE_DIR: state,
+    REXY_CONFIG: join(config, "config.json"),
     REX_BLOCK: parent.blockId,
   });
   for (const key of Object.keys(env))
-    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REX_PACK_PARENT|REX_PACK_WORKTREES_DIR$|WT_HOME$)/.test(key)) delete env[key];
+    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REXY_PARENT|REXY_WORKTREES_DIR$|WT_HOME$)/.test(key)) delete env[key];
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...GIT_ID, ...args]);
   git("init", "-q", "-b", "main");
   writeFileSync(join(repo, "README.md"), "hello\n");

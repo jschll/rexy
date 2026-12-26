@@ -1,4 +1,4 @@
-// `rex-pack stack restack`, `submit`, and `cleanup` on the git backend, end to end: the built CLI in a scratch repo
+// `rexy stack restack`, `submit`, and `cleanup` on the git backend, end to end: the built CLI in a scratch repo
 // with a real bare origin, a second clone standing in for GitHub merges, and a stateful fake `gh` on PATH.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -244,8 +244,8 @@ test("restack pauses on a conflict, resumes after it is resolved, and refuses un
   await w.refuse(["stack", "restack", "--no-fetch"], /s3 feat\/three: .* has uncommitted changes/);
   rmSync(join(wt3, "dirty.txt"));
   w.seedJob("job-busy", wt2, "running");
-  await w.refuse(["stack", "restack", "--no-fetch"], /active rex-pack jobs in .*: job-busy/);
-  await w.refuse(["stack", "submit", "--no-restack"], /active rex-pack jobs/);
+  await w.refuse(["stack", "restack", "--no-fetch"], /active rexy jobs in .*: job-busy/);
+  await w.refuse(["stack", "submit", "--no-restack"], /active rexy jobs/);
   assert.equal(w.head("feat/three"), quiet, "a refused restack changes nothing");
 
   await w.ok(["config", "set", "stack.backend", "graphite"]);
@@ -422,11 +422,11 @@ test("cleanup removes squash-merged steps, reparents survivors, and keeps unsafe
   w.editPr(3, { headRefOid: w.head("feat/three") });
   w.seedJob("job-busy", wt3, "running");
   const busy = await w.ok(["stack", "cleanup", "--json"]);
-  assert.match(busy.kept[0].reason, /active rex-pack jobs/);
+  assert.match(busy.kept[0].reason, /active rexy jobs/);
   assert.deepEqual(busy.removed, []);
   assert.ok(existsSync(wt3));
   const human = await w.cli(["stack", "cleanup", "--no-color"]);
-  assert.match(human.stdout, /^ {2}keep s3 feat\/three: PR #3 merged, but active rex-pack jobs/m);
+  assert.match(human.stdout, /^ {2}keep s3 feat\/three: PR #3 merged, but active rexy jobs/m);
 });
 
 test("cleanup --delete-empty-stack drops a stack whose every step merged", async (t) => {
@@ -449,11 +449,7 @@ test("the first submit refuses to overwrite a branch someone else pushed and the
   const w = world(t);
   await w.ok(["stack", "init", "demo"]);
   await w.step("feat/one", "one.txt");
-  assert.equal(
-    w.steps()[0].last_pushed_sha,
-    "",
-    "a branch not on origin yet must stay absent until rex-pack pushes it",
-  );
+  assert.equal(w.steps()[0].last_pushed_sha, "", "a branch not on origin yet must stay absent until rexy pushes it");
   w.git(w.other, "checkout", "-q", "-b", "feat/one");
   const theirs = w.commit(w.other, "theirs.txt");
   w.git(w.other, "push", "-q", "origin", "feat/one");
@@ -690,7 +686,7 @@ test("cleanup keeps missing-worktree steps that are busy, locked, detached, or n
   assert.match(unreadable[1] ?? "", /cannot read .*jobs\.sqlite/);
   rmSync(db);
   w.seedJob("job-busy", wt1, "running");
-  assert.match((await reasons())[0] ?? "", /active rex-pack jobs in .*: job-busy/);
+  assert.match((await reasons())[0] ?? "", /active rexy jobs in .*: job-busy/);
   rmSync(db);
 
   const [first, second, third] = await reasons();

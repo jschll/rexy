@@ -10,7 +10,7 @@ export type Json = any;
 type Run = { code: number | null; stdout: string; stderr: string; json: Json };
 
 const GIT_ID = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
-const SCRUBBED = /^(WT_HOME$|WT_PREV_DIR$|WT_NO_CD$|REX_BLOCK$|REX_SESSION|REX_PACK_|GIT_|GH_REPO$|XDG_)/;
+const SCRUBBED = /^(WT_HOME$|WT_PREV_DIR$|WT_NO_CD$|REX_BLOCK$|REX_SESSION|REXY_|GIT_|GH_REPO$|XDG_)/;
 
 export function stackSandbox(t: TestContext, prefix: string, repoPath = "repo") {
   const root = realpathSync(mkdtempSync(join("/tmp", prefix)));
@@ -32,9 +32,9 @@ export function stackSandbox(t: TestContext, prefix: string, repoPath = "repo") 
       ...env,
       PATH: `${bin}:${process.env.PATH ?? ""}`,
       HOME: home,
-      REX_PACK_CONFIG: join(root, "config.json"),
-      REX_PACK_WORKTREES_DIR: wts,
-      REX_PACK_STATE_DIR: state,
+      REXY_CONFIG: join(root, "config.json"),
+      REXY_WORKTREES_DIR: wts,
+      REXY_STATE_DIR: state,
     };
   }
   return { root, bin, repo, origin, wts, state, environment };

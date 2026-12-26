@@ -1,4 +1,4 @@
-// `rex-pack stack`: track a stack of dependent PR branches, one linked worktree per step (no Rex pane needed).
+// `rexy stack`: track a stack of dependent PR branches, one linked worktree per step (no Rex pane needed).
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { loadConfig } from "../config.ts";
@@ -29,14 +29,14 @@ import {
 import { StackBackend, StackError, type StackSplit } from "./types.ts";
 
 const stackCmd = (command: string, args: string | undefined, summary: string) => ({
-  prefix: "rex-pack stack",
+  prefix: "rexy stack",
   command,
   args,
   summary,
 });
 
 const STACK_HELP_DOC: HelpDoc = {
-  name: "rex-pack stack",
+  name: "rexy stack",
   tagline: "stacked pull requests, one linked worktree per step, never touching your local base branch.",
   sections: [
     {
@@ -93,7 +93,7 @@ const STACK_HELP_DOC: HelpDoc = {
       label: "Stack",
       text: "Without --stack: the stack owning this worktree, else the active one, else the only one.",
     },
-    { label: "State", text: "$REX_PACK_STATE_DIR/stacks (default ~/.local/state/rex-pack/stacks)." },
+    { label: "State", text: "$REXY_STATE_DIR/stacks (default ~/.local/state/rexy/stacks)." },
     { label: "Exit codes", text: "0 ok (including a diff or open fallback) · 1 refused or failed · 2 bad usage" },
   ],
 };
@@ -294,13 +294,13 @@ const isParseError = (error: unknown) =>
   typeof (error as { code?: unknown })?.code === "string" &&
   (error as { code: string }).code.startsWith("ERR_PARSE_ARGS");
 
-/** Run `rex-pack stack` with its arguments; returns the exit code. */
+/** Run `rexy stack` with its arguments; returns the exit code. */
 export async function runStack(raw: string[], io: StackCliIo): Promise<number> {
   const c: Ctx = { io, cwd: io.cwd ?? process.cwd(), env: io.env ?? process.env };
   try {
     return await dispatch(c, raw);
   } catch (error) {
-    const prefix = red("rex-pack stack:", detectRenderOptions(c.env, io.stderr).color);
+    const prefix = red("rexy stack:", detectRenderOptions(c.env, io.stderr).color);
     const message = error instanceof Error ? error.message : String(error);
     io.stderr.write(`${prefix} ${message}\n`);
     if (error instanceof StackError) return error.exitCode;

@@ -1,4 +1,4 @@
-// Terminal output for `rex-pack update`: plan, live frame, settled lines, and summary. Renderers are
+// Terminal output for `rexy update`: plan, live frame, settled lines, and summary. Renderers are
 // pure. Plain mode (no color, ASCII, or not a TTY) is ASCII only and never writes escape sequences.
 import {
   bold,
@@ -188,7 +188,7 @@ const cell = (text: string, width: number, opts: RenderOptions): string =>
   padEndWidth(truncateWidth(text, width, opts.utf8), width);
 const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
 export const header = (text: string, opts: RenderOptions): string =>
-  bold(`${glyphs(opts).dino}rex-pack update${text ? glyphs(opts).sep + text : ""}`, opts.color);
+  bold(`${glyphs(opts).dino}rexy update${text ? glyphs(opts).sep + text : ""}`, opts.color);
 const labelWidthFor = (ids: string[], width: number, opts: RenderOptions): number =>
   Math.min(width < 60 ? 10 : 14, Math.max(4, ...ids.map((id) => displayWidth(clean(id, opts)))));
 const hanging = (prefix: string, body: string, width: number, opts: RenderOptions): string[] =>

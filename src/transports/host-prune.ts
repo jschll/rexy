@@ -54,7 +54,7 @@ function legacyReason(hostDir: string): string | null {
     const legacy = legacyLiveHost(hostDir);
     if (!legacy) return null;
     const pid = Number.isInteger(legacy.pid) ? `process ${legacy.pid}` : "a process that can't be identified";
-    return `a host from an older rex-pack (${pid}) may still be running`;
+    return `a host from an older rexy (${pid}) may still be running`;
   } catch (error) {
     return `host folder can't be checked for a running older host: ${errorText(error)}`;
   }

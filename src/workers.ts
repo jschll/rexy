@@ -1,4 +1,4 @@
-// Workers: which agent CLI to start, and how. rex-pack keeps no model list: a worker runs its CLI's default
+// Workers: which agent CLI to start, and how. rexy keeps no model list: a worker runs its CLI's default
 // model unless one is picked, and model IDs, effort, speed and saved args pass through untouched.
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -224,10 +224,10 @@ function adapterFor(name: string): Adapter | undefined {
 
 function unknownWorker(name: string, key: string, own: WorkerConfig, config: Config): Error {
   const kinds = Object.keys(adapters);
-  const drive = `which is not a worker kind rex-pack can drive (${kinds.join(", ")})`;
+  const drive = `which is not a worker kind rexy can drive (${kinds.join(", ")})`;
   if (own.use) return new Error(`worker "${name}" uses "${own.use}", ${drive}`);
   const known = [...kinds, ...Object.keys(config.workers ?? {})].join(", ");
-  const hint = `Add it with \`rex-pack config set ${key}.use <kind>\` if it is a wrapper for one of those.`;
+  const hint = `Add it with \`rexy config set ${key}.use <kind>\` if it is a wrapper for one of those.`;
   return new Error(`unknown worker "${name}" (known: ${known}). ${hint}`);
 }
 
@@ -237,14 +237,14 @@ function checkSettings(w: Worker, name: string, pinned?: Worker["transport"], mo
   const { adapter: base, name: key } = w;
   const unknownHow = (what: string) =>
     new Error(
-      `rex-pack doesn't know how ${base.label} selects ${what}; remove the ${what} setting or pass its native flag in args`,
+      `rexy doesn't know how ${base.label} selects ${what}; remove the ${what} setting or pass its native flag in args`,
     );
   if (w.approvals === "ask" && base.neverAsks === true) {
     throw new Error(`worker "${name}" does not provide ask-first approvals, so approvals ask is unavailable`);
   }
   if (w.approvals === "ask" && base.neverAsks === "structured" && pinned === "structured") {
     throw new Error(
-      `worker "${name}" does not provide ask-first approvals over ACP; use \`rex-pack config set ${key}.transport pane\` for ask-first`,
+      `worker "${name}" does not provide ask-first approvals over ACP; use \`rexy config set ${key}.transport pane\` for ask-first`,
     );
   }
   if (!base.structured && pinned === "structured") {
@@ -261,8 +261,8 @@ function checkSettings(w: Worker, name: string, pinned?: Worker["transport"], mo
   if (w.speed && !base.speedArgs) throw unknownHow("speed");
   if (w.speed) base.validateSpeed?.(w.speed);
   if (w.model && !modelFlag) {
-    const how = `Set it once with \`rex-pack config set ${key}.modelFlag <flag>\`, or launch without a model to use its default.`;
-    throw new Error(`rex-pack doesn't know how ${base.label} selects a model. ${how}`);
+    const how = `Set it once with \`rexy config set ${key}.modelFlag <flag>\`, or launch without a model to use its default.`;
+    throw new Error(`rexy doesn't know how ${base.label} selects a model. ${how}`);
   }
 }
 

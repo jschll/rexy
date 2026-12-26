@@ -311,7 +311,7 @@ export async function resume(ctx: Ctx, id: string, opts: ResumeOptions = {}): Pr
     release = await jobLock(ctx, ctx.store.get(id).id, "pane", run.lockOpts);
   } catch (error) {
     if (!(error instanceof LockWaitEnded)) throw error;
-    const reason = `${run.endedReason(error.why)}: another rex-pack command holds this job`;
+    const reason = `${run.endedReason(error.why)}: another rexy command holds this job`;
     return { job: ctx.store.get(id), action: "none", resumed: false, reason };
   }
   try {
@@ -540,7 +540,7 @@ export async function cleanupDone(ctx: Ctx, id: string): Promise<CleanupResult> 
   }
 }
 
-/** Close the pane and remove rex-pack's worktree once its commits are integrated (or with `force`). */
+/** Close the pane and remove rexy's worktree once its commits are integrated (or with `force`). */
 export async function cleanup(ctx: Ctx, id: string, force = false): Promise<CleanupResult> {
   let job = ctx.store.get(id);
   // A turn that ended without a `wait` keeps its settled status instead of being recorded as cancelled.

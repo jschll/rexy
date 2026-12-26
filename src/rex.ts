@@ -1,4 +1,4 @@
-// The Rex calls rex-pack makes, all through the documented `rex` CLI, behind one interface so tests can fake Rex.
+// The Rex calls rexy makes, all through the documented `rex` CLI, behind one interface so tests can fake Rex.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -480,7 +480,7 @@ const targetOf = (c: SessionCtx): RexSessionInfo | null => c.opts.targetSession 
 type CreateReply = { session_id?: unknown; label?: unknown; initial_windows?: unknown };
 
 async function createSession({ state, proc, opts }: SessionCtx, o: OpenPane): Promise<string> {
-  const label = `rex-pack-${randomBytes(3).toString("hex")}`;
+  const label = `rexy-${randomBytes(3).toString("hex")}`;
   const options = { cwd: o.dir, command: [o.command, ...o.args] };
   const block = { flavor: "com.superlogical.terminal.shell", label: o.label, options };
   const payload = JSON.stringify({ label, initial_windows: [{ layout: { block } }] });

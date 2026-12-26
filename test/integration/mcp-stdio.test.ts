@@ -1,4 +1,4 @@
-// `rex-pack mcp` over stdio as a real child process (the built dist/cli.js) driven by the SDK's real
+// `rexy mcp` over stdio as a real child process (the built dist/cli.js) driven by the SDK's real
 // Client: the fake `rex` CLI on PATH opens real panes running the built host, which drives the fake
 // `claude` CLI through the real Claude Agent SDK. State is a real SQLite folder, the work a real git repo.
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ type Reply = { isError?: boolean; content: Array<{ type: string; text?: string }
 
 const ACCOUNT = { email: "worker@example.com", subscriptionType: "max", apiProvider: "firstParty" };
 const GIT_ID = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
-const SKILL = readFileSync(join(REPO, "skills", "rex-pack", "SKILL.md"), "utf8");
+const SKILL = readFileSync(join(REPO, "skills", "rexy", "SKILL.md"), "utf8");
 const SECRET = "sk-ant-api03-SECRETSECRETSECRETSECRET0123456789";
 const report = (text: string): FakeClaudeTurn => ({
   text,
@@ -53,12 +53,12 @@ function world(t: TestContext, turns: FakeClaudeTurn[] = [report("first report")
     PATH: `${rex.bin}:${claude.bin}:${process.env.PATH ?? ""}`,
     HOME: home,
     XDG_CONFIG_HOME: config,
-    REX_PACK_STATE_DIR: state,
-    REX_PACK_CONFIG: join(config, "config.json"),
+    REXY_STATE_DIR: state,
+    REXY_CONFIG: join(config, "config.json"),
     REX_BLOCK: parent.blockId,
   });
   for (const key of Object.keys(env))
-    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REX_PACK_PARENT|REX_PACK_WORKTREES_DIR$|WT_HOME$)/.test(key)) delete env[key];
+    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REXY_PARENT|REXY_WORKTREES_DIR$|WT_HOME$)/.test(key)) delete env[key];
   const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...GIT_ID, ...args]).toString();
   git(repo, "init", "-q", "-b", "main");
   writeFileSync(join(repo, "README.md"), "hello\n");
@@ -278,7 +278,7 @@ test("roots/list picks the launch folder, but only the parent's own folder gets 
   w.git(main, "commit", "-q", "--allow-empty", "-m", "init");
   const tree = join(w.root, "tree");
   w.git(main, "worktree", "add", "-q", "-b", "side", tree);
-  // Muse trusts the main checkout only; rex-pack extends that to the parent's own linked worktree.
+  // Muse trusts the main checkout only; rexy extends that to the parent's own linked worktree.
   mkdirSync(join(w.config, "muse"));
   writeFileSync(
     join(w.config, "muse", "trust.json"),
@@ -578,7 +578,7 @@ test("config get, set, and unset; credential args masked in both forms but kept 
   for (const tool of ["config", "workers", "ls"]) {
     const r = await s.call(tool);
     assert.equal(r.isError, true, tool);
-    assert.match(textOf(r), /invalid rex-pack config/);
+    assert.match(textOf(r), /invalid rexy config/);
     assert.ok(textOf(r).includes(path), tool);
     assert.doesNotMatch(JSON.stringify(r), /SECRETSECRET|sk-ant/, `${tool} echoed the file`);
   }

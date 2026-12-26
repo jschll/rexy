@@ -1,4 +1,4 @@
-// Host runners for `rex-pack update`: the shared base (probe decoding, version reads, restart protocol)
+// Host runners for `rexy update`: the shared base (probe decoding, version reads, restart protocol)
 // and the local runner, which runs supervised children on this machine.
 import { existsSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -101,7 +101,7 @@ async function runCommand(
 
 function childEnv(base: NodeJS.ProcessEnv, changes: Record<string, string | null>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
-  for (const [k, v] of Object.entries(base)) if (!k.startsWith("REX_PACK_") && v !== undefined) env[k] = v;
+  for (const [k, v] of Object.entries(base)) if (!k.startsWith("REXY_") && v !== undefined) env[k] = v;
   return applyEnv(env, changes);
 }
 
@@ -241,7 +241,7 @@ function inventoryFromProbe(
     const jobCount = jobCountFor(jobs, target);
     const reasons = [
       ...(processes > 0 ? [`${processes} running process${processes === 1 ? "" : "es"}`] : []),
-      ...(jobCount > 0 ? [`${jobCount} active rex-pack job${jobCount === 1 ? "" : "s"}`] : []),
+      ...(jobCount > 0 ? [`${jobCount} active rexy job${jobCount === 1 ? "" : "s"}`] : []),
     ];
     clis[target.id] = {
       ...parsed.data,
@@ -331,7 +331,7 @@ export abstract class BaseRunner implements HostRunner {
     const started = Date.now();
     const rel = await resolveRelease(this.manifestUrl(action.channel), action.os, action.arch, opts.signal);
     if (typeof rel === "string") return failed(`rex update: ${rel}`, started);
-    const args = ["-c", ARCHIVE_SCRIPT, "rex-pack-update", rel.url, rel.sha, rel.version, action.destPath];
+    const args = ["-c", ARCHIVE_SCRIPT, "rexy-update", rel.url, rel.sha, rel.version, action.destPath];
     return this.spawnOnHost({ file: "/bin/sh", args, env: {}, cwd: null }, opts);
   }
 
@@ -366,7 +366,7 @@ export abstract class BaseRunner implements HostRunner {
         : this.execAction({ kind: "argv", file, args, env }, { timeoutMs: Math.max(1, left()), signal: opts.signal });
     const ok = (r: ExecResult | null): r is ExecResult => r?.exitCode === 0 && !r.transportError && left() > 0;
     const read = async (t: string, file: string, args: string[]) => {
-      const r = await exec("/bin/sh", ["-c", VERSION_READ_SCRIPT, "rex-pack-version", file, ...args]);
+      const r = await exec("/bin/sh", ["-c", VERSION_READ_SCRIPT, "rexy-version", file, ...args]);
       return ok(r) ? parseVersion(t, r.stdout) : null;
     };
     const shimLike = (p: string) => isShimPath(p) || p.endsWith("/mise");
@@ -446,8 +446,8 @@ export class LocalRunner extends BaseRunner {
   }
 
   private jobsDb(): string {
-    const state = join(this.env.XDG_STATE_HOME || join(this.env.HOME || homedir(), ".local", "state"), "rex-pack");
-    return this.opts.jobsDbPath ?? join(this.env.REX_PACK_STATE_DIR || state, "jobs.sqlite");
+    const state = join(this.env.XDG_STATE_HOME || join(this.env.HOME || homedir(), ".local", "state"), "rexy");
+    return this.opts.jobsDbPath ?? join(this.env.REXY_STATE_DIR || state, "jobs.sqlite");
   }
 
   async probeHost(targets: TargetSpec[], signal?: AbortSignal): Promise<HostInventory> {

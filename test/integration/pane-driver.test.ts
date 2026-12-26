@@ -22,7 +22,7 @@ import {
 import { resolveWorker } from "../../src/workers.ts";
 import { fakeRexCli } from "../helpers/fake-rex-cli.ts";
 
-// The fake agent CLI: argv[2] is its config, the rest are the worker args rex-pack passed.
+// The fake agent CLI: argv[2] is its config, the rest are the worker args rexy passed.
 const PANE_CLI = String.raw`
 import { appendFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -144,7 +144,7 @@ function stopGate() {
 function rig(t: TestContext) {
   const fake = fakeRexCli(t);
   const parent = fake.addSession("parent");
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-pane-driver-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "rexy-pane-driver-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const script = join(root, "pane-cli.mjs");
   writeFileSync(script, PANE_CLI);

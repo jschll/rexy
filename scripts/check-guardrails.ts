@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Static architecture, budget, security, sync, and comment guardrails for rex-pack.
+// Static architecture, budget, security, sync, and comment guardrails for rexy.
 // Run: node --experimental-strip-types scripts/check-guardrails.ts (every finding is an error).
-// REX_PACK_GUARDRAILS_ROOT points it at another checkout (the negative tests use a scratch copy).
+// REXY_GUARDRAILS_ROOT points it at another checkout (the negative tests use a scratch copy).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as ts from "typescript/ast";
 import { API } from "typescript/sync";
 
-const ROOT = resolve(process.env.REX_PACK_GUARDRAILS_ROOT ?? fileURLToPath(new URL("..", import.meta.url)));
+const ROOT = resolve(process.env.REXY_GUARDRAILS_ROOT ?? fileURLToPath(new URL("..", import.meta.url)));
 const REGISTRY = "src/providers/registry.ts";
 const PROVIDER_IDS_HOME = "src/protocol/common.ts";
 const HISTORICAL_TAG =
@@ -229,7 +229,7 @@ function checkBudgets(src: Source): void {
 function checkNoTestCode(src: Source): void {
   if (/^(?:.*\.)?fake\.ts$/.test(basename(src.rel)))
     report("arch/no-test-code-in-src", src.rel, "test fake shipped in src/");
-  const banned = /REX_PACK_FAKE_|^--fake\b|^(crashBeforeDispatch|lockHooks|fakeProvider)$/;
+  const banned = /REXY_FAKE_|^--fake\b|^(crashBeforeDispatch|lockHooks|fakeProvider)$/;
   const hits = new Set<string>();
   visit(src.sf, (n) => {
     const text = ts.isIdentifier(n) || ts.isStringLiteralLikeNode(n) || ts.isTemplateLiteralToken(n) ? n.text : null;
@@ -358,9 +358,9 @@ function checkMcpSecurity(srcFiles: Source[], get: (rel: string) => Source | und
     load &&
     some(
       load,
-      (n) => ts.isDeleteExpression(n) && /\.REX_PACK_MCP_TOKEN$|\["REX_PACK_MCP_TOKEN"\]$/.test(n.expression.getText()),
+      (n) => ts.isDeleteExpression(n) && /\.REXY_MCP_TOKEN$|\["REXY_MCP_TOKEN"\]$/.test(n.expression.getText()),
     );
-  if (!scrubs) report("sec/mcp-env-scrub", "src/mcp/auth.ts", "loadBearerToken must delete REX_PACK_MCP_TOKEN");
+  if (!scrubs) report("sec/mcp-env-scrub", "src/mcp/auth.ts", "loadBearerToken must delete REXY_MCP_TOKEN");
   const http = get("src/mcp/http.ts");
   const loads = (n: ts.Node) => ts.isCallExpression(n) && /(^|\.)loadBearerToken$/.test(n.expression.getText());
   if (!http || !some(http.sf, loads)) {
@@ -369,7 +369,7 @@ function checkMcpSecurity(srcFiles: Source[], get: (rel: string) => Source | und
   const service = get("src/mcp/service.ts");
   const never = service && findDecl(service.sf, "NEVER_ENV");
   const neverKeys = never ? stringsIn(never) : [];
-  for (const key of ["REX_BLOCK", "REX_SESSION", "REX_PACK_MCP_TOKEN", "REX_PACK_MCP_TOKEN_FILE"]) {
+  for (const key of ["REX_BLOCK", "REX_SESSION", "REXY_MCP_TOKEN", "REXY_MCP_TOKEN_FILE"]) {
     if (!neverKeys.includes(key)) report("sec/mcp-env-scrub", "src/mcp/service.ts", `NEVER_ENV is missing ${key}`);
   }
   if (service) {
@@ -380,7 +380,7 @@ function checkMcpSecurity(srcFiles: Source[], get: (rel: string) => Source | und
         n,
         (x) =>
           (ts.isIdentifier(x) && /^(token|randomToken)$/.test(x.text)) ||
-          (ts.isStringLiteralLikeNode(x) && /^REX_PACK_MCP_TOKEN$/.test(x.text)),
+          (ts.isStringLiteralLikeNode(x) && /^REXY_MCP_TOKEN$/.test(x.text)),
       );
       if (leaks) report("sec/mcp-env-scrub", "src/mcp/service.ts", `${name} references a token value`);
     });
@@ -416,7 +416,7 @@ function checkMcpSecurity(srcFiles: Source[], get: (rel: string) => Source | und
   }
 
   const server = get("src/mcp/server.ts");
-  const create = server && findDecl(server.sf, "createRexPackMcpServer");
+  const create = server && findDecl(server.sf, "createRexyMcpServer");
   let gate = -1;
   let wire = -1;
   if (create) {
@@ -455,7 +455,7 @@ async function checkMcpSkillSync(get: (rel: string) => Source | undefined, tests
   const { TOOL_NAMES } = (await import(pathToFileURL(join(ROOT, "src/mcp/tools.ts")).href)) as {
     TOOL_NAMES: readonly string[];
   };
-  for (const doc of ["skills/rex-pack/SKILL.md", "README.md"]) {
+  for (const doc of ["skills/rexy/SKILL.md", "README.md"]) {
     const text = readFileSync(join(ROOT, doc), "utf8");
     const missing = TOOL_NAMES.filter((name) => !text.includes(`\`${name}\``));
     if (missing.length) report("sync/mcp-skill-tools", doc, `does not document tools: ${missing.join(", ")}`);

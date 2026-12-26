@@ -27,7 +27,7 @@ import { fakeClaudeCli, PLAN_AUTH_STATUS } from "./helpers/fake-claude-cli.ts";
 
 test("global package supports structured Claude after install and reinstall and diagnoses a broken SDK", async (t) => {
   const repo = fileURLToPath(new URL("../", import.meta.url));
-  const root = mkdtempSync(join(realpathSync(tmpdir()), "rex-pack-package-"));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "rexy-package-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const build = join(root, "build");
   const prefix = join(root, "prefix");
@@ -43,14 +43,14 @@ test("global package supports structured Claude after install and reinstall and 
     HOME: root,
     PATH: `${bin}:${prefix}/bin:/usr/bin:/bin`,
     CLAUDE_CONFIG_DIR: configHome,
-    REX_PACK_CONFIG: join(root, "config.json"),
+    REXY_CONFIG: join(root, "config.json"),
     npm_config_cache: join(process.env.HOME!, ".npm"),
     npm_config_audit: "false",
     npm_config_logs_max: "0",
     npm_config_offline: process.env.npm_config_offline ?? "false",
     npm_config_prefer_offline: "true",
   };
-  writeFileSync(env.REX_PACK_CONFIG, JSON.stringify({ workers: { codex: { command: join(bin, "absent-codex") } } }));
+  writeFileSync(env.REXY_CONFIG, JSON.stringify({ workers: { codex: { command: join(bin, "absent-codex") } } }));
   const fake = fakeClaudeCli(t, { authStatus: { ...PLAN_AUTH_STATUS, email: "fixture@example.invalid" } });
   symlinkSync(process.execPath, join(bin, "node"));
   symlinkSync(fake.path, join(bin, "claude"));
@@ -68,8 +68,8 @@ echo '{"rex_version":"1.0.1","api_revision":31}'
   const installPackage = (...flags: string[]) =>
     npm(root, ["install", "-g", "--prefix", prefix, ...flags, join(root, filename)]);
   installPackage();
-  const install = join(prefix, "lib/node_modules/rex-pack");
-  const cli = join(prefix, "bin/rex-pack");
+  const install = join(prefix, "lib/node_modules/rexy");
+  const cli = join(prefix, "bin/rexy");
   const sdkName = "@anthropic-ai/claude-agent-sdk";
   const sdkDir = join(install, "node_modules", sdkName);
   assert.equal(
@@ -81,9 +81,9 @@ echo '{"rex_version":"1.0.1","api_revision":31}'
   const run = (command: string, args: string[]) =>
     execFileSync(command, args, { cwd: root, env, encoding: "utf8", timeout: 10_000 });
   assert.equal(run(process.execPath, [hostMain, "--version"]).trim(), version);
-  assert.ok(readFileSync(join(install, "docs/install.md"), "utf8").includes("rex-pack install-skill"));
-  assert.match(readFileSync(join(install, "extensions/pack/init.lua"), "utf8"), /dev\.rexpack\.board/);
-  assert.match(readFileSync(join(install, "skills/rex-pack/SKILL.md"), "utf8"), /config set layout consolidated/);
+  assert.ok(readFileSync(join(install, "docs/install.md"), "utf8").includes("rexy install-skill"));
+  assert.match(readFileSync(join(install, "extensions/pack/init.lua"), "utf8"), /dev\.rexy\.board/);
+  assert.match(readFileSync(join(install, "skills/rexy/SKILL.md"), "utf8"), /config set layout consolidated/);
   const layout = () => JSON.parse(run(cli, ["config"])).config.layout;
   assert.equal(layout(), undefined);
   run(cli, ["config", "set", "layout", "consolidated"]);
@@ -92,7 +92,7 @@ echo '{"rex_version":"1.0.1","api_revision":31}'
   assert.equal(layout(), undefined);
   run(cli, ["install-skill"]);
   for (const dir of [".agents", ".claude"]) {
-    assert.equal(realpathSync(join(root, dir, "skills/rex-pack/SKILL.md")), join(install, "skills/rex-pack/SKILL.md"));
+    assert.equal(realpathSync(join(root, dir, "skills/rexy/SKILL.md")), join(install, "skills/rexy/SKILL.md"));
   }
   const check = () => {
     const output = run(cli, ["workers", "--check"]);
@@ -132,7 +132,7 @@ echo '{"rex_version":"1.0.1","api_revision":31}'
       "--input-type=module",
       "-e",
       `
-      import { ClaudeSession } from "./prefix/lib/node_modules/rex-pack/dist/providers/claude.js";
+      import { ClaudeSession } from "./prefix/lib/node_modules/rexy/dist/providers/claude.js";
       const done = Promise.withResolvers();
       const session = new ClaudeSession(${JSON.stringify(spec)}, {
         emit(event) { if(event.type === "turn.ended") done.resolve(); }
@@ -157,7 +157,8 @@ echo '{"rex_version":"1.0.1","api_revision":31}'
     assert.equal(result.ready, false);
     assert.match(result.fix, /claude.transport pane/);
     assert.ok(result.fix.includes(CLAUDE_SDK_VERSION));
-    assert.ok(result.fix.includes(`npm install -g --prefix ${prefix} rex-pack@${version}`));
+    assert.match(result.fix, /Reinstall rexy from a Git checkout/);
+    assert.doesNotMatch(result.fix, /npm install/);
     assert.match(run(cli, ["doctor"]), /claude.transport pane/);
     assert.match(run(cli, ["doctor", "--json"]), /claude.transport pane/);
   };
@@ -209,7 +210,7 @@ echo '{"rex_version":"1.0.1","api_revision":31}'
 });
 
 /**
- * The installed `rex-pack mcp`, with the Claude SDK removed: a fake `rex` confirms the pane, so
+ * The installed `rexy mcp`, with the Claude SDK removed: a fake `rex` confirms the pane, so
  * the server serves every tool in TOOL_NAMES, and both the skill resource and the `help` tool return
  * the packed skill file. The server then exits by itself on stdin EOF.
  */
@@ -230,7 +231,7 @@ printf '%s\\n' '{"block":{"block_id":"${block}"}}'
     args: ["mcp"],
     cwd: root,
     stderr: "pipe",
-    env: { ...env, PATH: `${rexBin}:${env.PATH}`, REX_BLOCK: block, REX_PACK_STATE_DIR: join(root, "mcp-state") },
+    env: { ...env, PATH: `${rexBin}:${env.PATH}`, REX_BLOCK: block, REXY_STATE_DIR: join(root, "mcp-state") },
   });
   let stderr = "";
   transport.stderr?.on("data", (d: Buffer) => {
@@ -253,15 +254,15 @@ printf '%s\\n' '{"block":{"block_id":"${block}"}}'
     assert.deepEqual([...tools].sort(), [...TOOL_NAMES].sort(), stderr);
     assert.equal(tools.length, TOOL_NAMES.length);
     assert.ok(tools.includes("help"), "help tool is registered");
-    const read = await client.readResource({ uri: "skill://rex-pack/SKILL.md" });
-    const packed = readFileSync(join(install, "skills", "rex-pack", "SKILL.md"), "utf8");
+    const read = await client.readResource({ uri: "skill://rexy/SKILL.md" });
+    const packed = readFileSync(join(install, "skills", "rexy", "SKILL.md"), "utf8");
     assert.equal((read.contents[0] as { text: string }).text, packed);
     assert(packed.length > 0);
     const help = await client.callTool({ name: "help", arguments: {} });
     assert.notEqual(help.isError, true);
     assert.equal((help.content as Array<{ type: string; text: string }>)[0]?.text, packed);
     assert.deepEqual(help.structuredContent, {
-      uri: "skill://rex-pack/SKILL.md",
+      uri: "skill://rexy/SKILL.md",
       mimeType: "text/markdown",
       text: packed,
     });

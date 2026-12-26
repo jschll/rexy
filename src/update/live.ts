@@ -1,4 +1,4 @@
-// Live progress for `rex-pack update`: a redrawn frame in an interactive color terminal (appended lines
+// Live progress for `rexy update`: a redrawn frame in an interactive color terminal (appended lines
 // once it outgrows the screen); plain mode only appends one settled line per finished target.
 import { PaneWriter } from "../ui/tty.ts";
 import {

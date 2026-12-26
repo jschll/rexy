@@ -80,7 +80,7 @@ function prunableBytes(stateDir: string): number {
 export function pruneHint(stateDir: string, threshold = PRUNE_HINT_BYTES): string | null {
   const bytes = prunableBytes(stateDir);
   if (bytes < threshold) return null;
-  return `rex-pack state is ${Math.round(bytes / (1024 * 1024))} MB; \`rex-pack prune\` frees old jobs.`;
+  return `rexy state is ${Math.round(bytes / (1024 * 1024))} MB; \`rexy prune\` frees old jobs.`;
 }
 
 export function emptyReport(cutoff: number, dryRun: boolean): PruneReport {
@@ -131,7 +131,7 @@ async function judge(ctx: Ctx, job: Job): Promise<Verdict> {
     return keep(`job folder ${job.job_dir} is not ${join(ctx.stateDir, "jobs", job.id)}`);
   if (job.status === "launching") return keep("job is launching");
   const wt = worktreeOf(job);
-  if (wt) return keep(`worktree ${wt.path} is still recorded; run \`rex-pack cleanup ${job.id}\` first`);
+  if (wt) return keep(`worktree ${wt.path} is still recorded; run \`rexy cleanup ${job.id}\` first`);
   const at = Math.max(...[job.created_at, job.sent_at, job.finished_at].filter((t) => t !== null).map(Date.parse));
   const verdict = transportFor(job, ctx).inspectForPrune(ctx, job, at);
   if (verdict.keep !== undefined) return verdict;
@@ -323,7 +323,7 @@ async function removeJob(
     release = await takeJobLock(ctx.stateDir, id, "pane");
   } catch (error) {
     if (error instanceof LegacyHostError) return { ...result, kept: error.message };
-    return { ...result, kept: `job is locked by another rex-pack command: ${message(error)}` };
+    return { ...result, kept: `job is locked by another rexy command: ${message(error)}` };
   }
   try {
     const snapshot = ctx.store.snapshot(id);

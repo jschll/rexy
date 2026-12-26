@@ -1,4 +1,4 @@
-// `rex-pack mcp` and `rex-pack mcp service`: flag parsing and human-readable output.
+// `rexy mcp` and `rexy mcp service`: flag parsing and human-readable output.
 import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import type { loadConfig } from "../config.ts";
 import { detectRenderOptions } from "../ui/format.ts";
@@ -21,26 +21,26 @@ interface McpIo {
 }
 
 const MCP_HELP_DOC: HelpDoc = {
-  name: "rex-pack mcp",
-  tagline: "serve rex-pack's commands as MCP tools.",
+  name: "rexy mcp",
+  tagline: "serve rexy's commands as MCP tools.",
   sections: [
     {
       title: "Modes",
       entries: [
         {
-          prefix: "rex-pack",
+          prefix: "rexy",
           command: "mcp",
           summary: "Serve over stdio for an agent's MCP client in a Rex pane. Outside a Rex pane it serves no tools.",
         },
         {
-          prefix: "rex-pack",
+          prefix: "rexy",
           command: "mcp --http",
           args: "[--host HOST] [--port PORT] [--path PATH] [--default-dir DIR] [--token-file FILE]",
           summary:
             "Serve over Streamable HTTP until SIGINT/SIGTERM. Needs no REX_BLOCK (opens an on-demand Rex session).",
         },
         {
-          prefix: "rex-pack",
+          prefix: "rexy",
           command: "mcp service",
           args: "<install|uninstall|status> [...]",
           summary:
@@ -56,27 +56,27 @@ const MCP_HELP_DOC: HelpDoc = {
           prefix: "",
           command: "--host",
           args: "HOST",
-          summary: "Bind address (REX_PACK_MCP_HOST, default 127.0.0.1).",
+          summary: "Bind address (REXY_MCP_HOST, default 127.0.0.1).",
         },
-        { prefix: "", command: "--port", args: "PORT", summary: "Port, 1-65535 (REX_PACK_MCP_PORT, default 7429)." },
+        { prefix: "", command: "--port", args: "PORT", summary: "Port, 1-65535 (REXY_MCP_PORT, default 7429)." },
         {
           prefix: "",
           command: "--path",
           args: "PATH",
-          summary: "Endpoint path starting with / (REX_PACK_MCP_PATH, default /mcp).",
+          summary: "Endpoint path starting with / (REXY_MCP_PATH, default /mcp).",
         },
         {
           prefix: "",
           command: "--default-dir",
           args: "DIR",
-          summary: "Base folder for relative tool paths (REX_PACK_MCP_DEFAULT_DIR, config, ~/Developer, ~).",
+          summary: "Base folder for relative tool paths (REXY_MCP_DEFAULT_DIR, config, ~/Developer, ~).",
         },
         {
           prefix: "",
           command: "--token-file",
           args: "FILE",
           summary:
-            "Private bearer token file (0600). Required even on loopback unless REX_PACK_MCP_TOKEN or REX_PACK_MCP_TOKEN_FILE is set.",
+            "Private bearer token file (0600). Required even on loopback unless REXY_MCP_TOKEN or REXY_MCP_TOKEN_FILE is set.",
         },
       ],
     },
@@ -85,27 +85,27 @@ const MCP_HELP_DOC: HelpDoc = {
 };
 
 const MCP_SERVICE_HELP_DOC: HelpDoc = {
-  name: "rex-pack mcp service",
-  tagline: "run rex-pack mcp --http as a launchd agent (macOS) or systemd --user unit (Linux).",
+  name: "rexy mcp service",
+  tagline: "run rexy mcp --http as a launchd agent (macOS) or systemd --user unit (Linux).",
   sections: [
     {
       title: "Commands",
       entries: [
         {
-          prefix: "rex-pack mcp service",
+          prefix: "rexy mcp service",
           command: "install",
           args: "[--host HOST] [--port PORT] [--path PATH] [--default-dir DIR] [--token-file FILE] [--generate-token] [--dry-run] [--json]",
           summary:
-            "Write the service file and start it. Defaults: 127.0.0.1, port 7429, path /mcp, token at ~/.config/rex-pack/mcp-token (0600).",
+            "Write the service file and start it. Defaults: 127.0.0.1, port 7429, path /mcp, token at ~/.config/rexy/mcp-token (0600).",
         },
         {
-          prefix: "rex-pack mcp service",
+          prefix: "rexy mcp service",
           command: "uninstall",
           args: "[--dry-run] [--json]",
           summary: "Stop the service and remove its file. The token file is kept.",
         },
         {
-          prefix: "rex-pack mcp service",
+          prefix: "rexy mcp service",
           command: "status",
           args: "[--json]",
           summary: "Whether the service is installed and running, where it listens, and its auth and logs.",
@@ -133,7 +133,7 @@ const BIND = {
   "default-dir": { type: "string" },
   "token-file": { type: "string" },
 } as const;
-const BIND_ENV = { host: "REX_PACK_MCP_HOST", port: "REX_PACK_MCP_PORT", path: "REX_PACK_MCP_PATH" } as const;
+const BIND_ENV = { host: "REXY_MCP_HOST", port: "REXY_MCP_PORT", path: "REXY_MCP_PATH" } as const;
 const COMMON = { help: { ...bool, short: "h" }, json: bool } as const;
 const SERVICE_FLAGS = {
   install: { ...COMMON, ...BIND, "dry-run": bool, "generate-token": bool, "no-auth": bool },
@@ -196,7 +196,7 @@ export async function runMcp(args: string[], io: McpIo): Promise<number> {
     if (values.http) opts = bindOptions(values, io.env ?? process.env);
   } catch (error) {
     if (!(error instanceof CliUsageError)) throw error;
-    io.stderr.write(`rex-pack mcp: ${error.message}\n\n${renderMcpHelp(MCP_HELP_DOC, io, io.stderr)}\n`);
+    io.stderr.write(`rexy mcp: ${error.message}\n\n${renderMcpHelp(MCP_HELP_DOC, io, io.stderr)}\n`);
     return 2;
   }
   if (!opts) return await (await import("./index.ts")).runMcpServer();
@@ -206,7 +206,7 @@ export async function runMcp(args: string[], io: McpIo): Promise<number> {
     return await (io.mcp?.runHttp ?? runMcpHttpServer)(opts, httpDeps);
   } catch (error) {
     if (!(error instanceof HttpConfigError)) throw error;
-    io.stderr.write(`rex-pack mcp: ${error.message}\n`);
+    io.stderr.write(`rexy mcp: ${error.message}\n`);
     return 2;
   }
 }
@@ -214,7 +214,7 @@ export async function runMcp(args: string[], io: McpIo): Promise<number> {
 async function runMcpService([sub, ...args]: string[], io: McpIo): Promise<number> {
   const { stdout, stderr, mcp } = io;
   const usageError = (message: string) => {
-    stderr.write(`rex-pack mcp service: ${message}\n\n${renderMcpHelp(MCP_SERVICE_HELP_DOC, io, stderr)}\n`);
+    stderr.write(`rexy mcp service: ${message}\n\n${renderMcpHelp(MCP_SERVICE_HELP_DOC, io, stderr)}\n`);
     return 2;
   };
   const help = () => {
@@ -249,7 +249,7 @@ async function runMcpService([sub, ...args]: string[], io: McpIo): Promise<numbe
   } catch (error) {
     if (error instanceof CliUsageError) return usageError(error.message);
     if (!(error instanceof service.ServiceError)) throw error;
-    stderr.write(`rex-pack mcp service: ${error.message}\n`);
+    stderr.write(`rexy mcp service: ${error.message}\n`);
     return 2;
   }
 }
@@ -279,7 +279,7 @@ const TOKEN_NOTE: Record<InstallResult["tokenAction"], string> = {
 
 function renderInstall(r: InstallResult): string {
   return `${[
-    r.dryRun ? "Dry run: nothing was written or started." : "Installed the rex-pack MCP service.",
+    r.dryRun ? "Dry run: nothing was written or started." : "Installed the rexy MCP service.",
     `  Service file: ${r.servicePath}`,
     `  URL:          ${formatHttpUrl(r)}`,
     `  Default dir:  ${r.defaultDir ?? SERVER_DEFAULT}`,

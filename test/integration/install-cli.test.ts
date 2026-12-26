@@ -1,4 +1,4 @@
-// `rex-pack install-cli`: the generated /bin/sh launcher run for real under hostile PATHs (broken mise
+// `rexy install-cli`: the generated /bin/sh launcher run for real under hostile PATHs (broken mise
 // shims, old Node, no Node at all), its fallback when the pinned Node disappears, safe overwrite rules,
 // and the PATH, shim, and worktree warnings.
 import assert from "node:assert/strict";
@@ -52,10 +52,10 @@ function run(command: string, args: string[], env: Record<string, string>, cwd?:
 }
 
 function sandbox(t: TestContext) {
-  const root = tempDir(t, "rex-pack-install-cli-");
+  const root = tempDir(t, "rexy-install-cli-");
   const env = (path: string): Record<string, string> => ({
     HOME: root,
-    REX_PACK_CONFIG: join(root, "config.json"),
+    REXY_CONFIG: join(root, "config.json"),
     PATH: path,
     TMPDIR: tmpdir(),
   });
@@ -74,8 +74,8 @@ const brokenMiseNode = (dir: string) =>
 const oldNode = (dir: string) =>
   writeExe(join(dir, "node"), '#!/bin/sh\necho "20"\n[ "$1" = "--version" ] && echo v20.11.0\nexit 0\n');
 
-/** A rex-pack package outside any git checkout, so installs from it emit no worktree warning. */
-function fixturePackage(root: string, name = "rex-pack", body = "process.exit(0);\n"): string {
+/** A rexy package outside any git checkout, so installs from it emit no worktree warning. */
+function fixturePackage(root: string, name = "rexy", body = "process.exit(0);\n"): string {
   const pkg = join(root, `pkg-${name}-${Math.random().toString(36).slice(2, 8)}`);
   mkdirSync(join(pkg, "dist"), { recursive: true });
   writeFileSync(join(pkg, "package.json"), JSON.stringify({ name }));
@@ -130,15 +130,15 @@ test("CLI, MCP, host and pane reject unpatched Node before handling input", (t) 
 
 test("launcher template: header, marker, literal \\n, minimum Node from engines, valid sh syntax", (t) => {
   const { root } = sandbox(t);
-  const script = renderLauncher("/opt/node/bin/node", "/opt/rex pack/dist/cli.js");
+  const script = renderLauncher("/opt/node/bin/node", "/opt/rexy checkout/dist/cli.js");
   const lines = script.split("\n");
   assert.equal(lines[0], "#!/bin/sh");
-  assert.equal(lines[1], "# rex-pack-cli-launcher: v1");
+  assert.equal(lines[1], "# rexy-cli-launcher: v1");
   assert.equal(lines[1], LAUNCHER_MARKER);
   assert.match(script, /printf '%s\\n' \\$/m);
   assert.ok(!script.includes("printf '%s\n'"), "printf format must contain a literal backslash-n");
   assert.ok(script.includes("PINNED_NODE='/opt/node/bin/node'\n"));
-  assert.ok(script.includes("CLI_PATH='/opt/rex pack/dist/cli.js'\n"));
+  assert.ok(script.includes("CLI_PATH='/opt/rexy checkout/dist/cli.js'\n"));
   assert.equal(PKG.engines.node, `>=${MIN_NODE}`);
   assert.ok(script.includes(`MIN_NODE=${MIN_NODE}\n`));
   assert.ok(!/^set -[a-z]*u/m.test(script), 'set -u breaks empty "$@" on older /bin/sh');
@@ -207,7 +207,7 @@ test("install is idempotent: created, unchanged, then updated on content or mode
   assert.equal(first.action, "created");
   assert.equal(first.dryRun, false);
   assert.equal(first.binDir, dir);
-  assert.equal(first.launcherPath, join(dir, "rex-pack"));
+  assert.equal(first.launcherPath, join(dir, "rexy"));
   assert.equal(first.cliPath, cliPath);
   assert.equal(first.nodeVersion, process.versions.node);
   assert.equal(readFileSync(first.launcherPath, "utf8"), renderLauncher(NODE, cliPath));
@@ -242,7 +242,7 @@ test("launcher runs pinned Node under hostile PATHs: broken mise shim, Node 20, 
   const launcher = result.launcherPath;
   const mise = join(root, "mise", "shims");
   brokenMiseNode(mise);
-  writeExe(join(mise, "rex-pack"), '#!/bin/sh\necho "mise ERROR No version is set for shim: rex-pack" >&2\nexit 1\n');
+  writeExe(join(mise, "rexy"), '#!/bin/sh\necho "mise ERROR No version is set for shim: rexy" >&2\nexit 1\n');
   const old = join(root, "old-node");
   oldNode(old);
   const empty = join(root, "empty");
@@ -256,7 +256,7 @@ test("launcher runs pinned Node under hostile PATHs: broken mise shim, Node 20, 
     const help = run(launcher, ["--help"], env(path), root);
     assert.equal(help.code, 0, `${label}: ${help.stderr}`);
     assert.equal(help.stderr, "", label);
-    assert.match(help.stdout, /rex-pack install-cli/, label);
+    assert.match(help.stdout, /rexy install-cli/, label);
     const workers = run(launcher, ["workers"], env(path), root);
     assert.equal(workers.code, 0, `${label}: ${workers.stderr}`);
     assert.equal(workers.stderr, "", label);
@@ -367,51 +367,51 @@ test("real CLI replaces a managed launcher and a symlink to dist/cli.js without 
   assert.equal(managed.json?.cliPath, realpathSync(DIST_CLI));
   const linkDir = join(root, "linked");
   mkdirSync(linkDir);
-  symlinkSync(DIST_CLI, join(linkDir, "rex-pack"));
+  symlinkSync(DIST_CLI, join(linkDir, "rexy"));
   const before = readFileSync(DIST_CLI);
   const linked = cliInstall(["--dir", linkDir, "--json"], env("/usr/bin:/bin"));
   assert.equal(linked.code, 0, linked.stderr);
   assert.equal(linked.json?.action, "updated");
-  assert.ok(lstatSync(join(linkDir, "rex-pack")).isFile());
+  assert.ok(lstatSync(join(linkDir, "rexy")).isFile());
   assert.deepEqual(readFileSync(DIST_CLI), before);
 });
 
-test("module: symlinks to this or another rex-pack package's dist/cli.js count as managed", (t) => {
+test("module: symlinks to this or another rexy package's dist/cli.js count as managed", (t) => {
   const { root } = sandbox(t);
   const cliPath = fixturePackage(root);
   const other = fixturePackage(root);
-  const notRexPack = fixturePackage(root, "something-else");
+  const notRexy = fixturePackage(root, "something-else");
   const deps: InstallCliDeps = { env: { PATH: "" }, nodePath: NODE, cliPath };
   for (const [label, target, expected] of [
     ["own cli", cliPath, "updated"],
-    ["other rex-pack", other, "updated"],
+    ["other rexy", other, "updated"],
   ] as const) {
     const dir = join(root, label);
     mkdirSync(dir);
-    symlinkSync(target, join(dir, "rex-pack"));
+    symlinkSync(target, join(dir, "rexy"));
     const before = readFileSync(target, "utf8");
     assert.equal(installCli({ dir }, deps).action, expected, label);
-    assert.ok(lstatSync(join(dir, "rex-pack")).isFile(), label);
+    assert.ok(lstatSync(join(dir, "rexy")).isFile(), label);
     assert.equal(readFileSync(target, "utf8"), before, label);
   }
   const dir = join(root, "foreign-pkg");
   mkdirSync(dir);
-  symlinkSync(notRexPack, join(dir, "rex-pack"));
+  symlinkSync(notRexy, join(dir, "rexy"));
   assert.throws(
     () => installCli({ dir }, deps),
     (e) => e instanceof InstallCliError && e.exitCode === 2,
   );
-  assert.ok(lstatSync(join(dir, "rex-pack")).isSymbolicLink());
+  assert.ok(lstatSync(join(dir, "rexy")).isSymbolicLink());
 });
 
 test("foreign regular file: exit 2 keeps it, --force overwrites it", (t) => {
   const { root, env } = sandbox(t);
   const dir = join(root, "foreign-bin");
-  const target = writeExe(join(dir, "rex-pack"), "#!/bin/sh\necho keep-me\n");
+  const target = writeExe(join(dir, "rexy"), "#!/bin/sh\necho keep-me\n");
   const refused = cliInstall(["--dir", dir, "--json"], env("/usr/bin:/bin"));
   assert.equal(refused.code, 2);
   assert.equal(refused.stdout, "");
-  assert.match(refused.stderr, /not a rex-pack launcher; re-run with --force/);
+  assert.match(refused.stderr, /not a rexy launcher; re-run with --force/);
   assert.equal(readFileSync(target, "utf8"), "#!/bin/sh\necho keep-me\n");
   const dry = cliInstall(["--dir", dir, "--force", "--dry-run", "--json"], env("/usr/bin:/bin"));
   assert.equal(dry.json?.action, "would-overwrite");
@@ -435,7 +435,7 @@ test("foreign-looking files: big, binary, or marker not on line 2 are all foreig
   for (const [label, body] of Object.entries(bodies)) {
     const dir = join(root, label);
     mkdirSync(dir);
-    writeFileSync(join(dir, "rex-pack"), body);
+    writeFileSync(join(dir, "rexy"), body);
     assert.throws(() => installCli({ dir }, deps), InstallCliError, label);
     assert.equal(installCli({ dir, force: true }, deps).action, "overwritten", label);
   }
@@ -447,33 +447,33 @@ test("foreign and dangling symlinks: exit 2, and --force replaces the link, neve
   writeExe(otherTool, "#!/bin/sh\necho other\n");
   const foreignDir = join(root, "foreign-link");
   mkdirSync(foreignDir);
-  symlinkSync(otherTool, join(foreignDir, "rex-pack"));
+  symlinkSync(otherTool, join(foreignDir, "rexy"));
   const danglingDir = join(root, "dangling-link");
   mkdirSync(danglingDir);
-  symlinkSync(join(root, "nowhere", "rex-pack"), join(danglingDir, "rex-pack"));
+  symlinkSync(join(root, "nowhere", "rexy"), join(danglingDir, "rexy"));
   for (const dir of [foreignDir, danglingDir]) {
     const refused = cliInstall(["--dir", dir, "--json"], env("/usr/bin:/bin"));
     assert.equal(refused.code, 2, dir);
-    assert.ok(lstatSync(join(dir, "rex-pack")).isSymbolicLink());
+    assert.ok(lstatSync(join(dir, "rexy")).isSymbolicLink());
     const forced = cliInstall(["--dir", dir, "--force", "--json"], env("/usr/bin:/bin"));
     assert.equal(forced.code, 0, forced.stderr);
     assert.equal(forced.json?.action, "overwritten");
-    const stat = lstatSync(join(dir, "rex-pack"));
+    const stat = lstatSync(join(dir, "rexy"));
     assert.ok(stat.isFile() && !stat.isSymbolicLink());
   }
   assert.equal(readFileSync(otherTool, "utf8"), "#!/bin/sh\necho other\n");
   assert.ok(!existsSync(join(root, "nowhere")));
 });
 
-test("a directory at <dir>/rex-pack, or a file at <dir>, is refused even with --force", (t) => {
+test("a directory at <dir>/rexy, or a file at <dir>, is refused even with --force", (t) => {
   const { root, env } = sandbox(t);
   const dir = join(root, "bin");
-  mkdirSync(join(dir, "rex-pack"), { recursive: true });
+  mkdirSync(join(dir, "rexy"), { recursive: true });
   for (const extra of [[], ["--force"]]) {
     const r = cliInstall(["--dir", dir, ...extra], env("/usr/bin:/bin"));
     assert.equal(r.code, 2);
     assert.match(r.stderr, /is a directory; refusing to replace it/);
-    assert.ok(statSync(join(dir, "rex-pack")).isDirectory());
+    assert.ok(statSync(join(dir, "rexy")).isDirectory());
   }
   const fileDir = join(root, "not-a-dir");
   writeFileSync(fileDir, "x");
@@ -495,16 +495,16 @@ test("--dry-run writes nothing and reports would-* actions with warnings", (t) =
   assert.ok(!existsSync(join(root, "new")));
   const human = cliInstall(["--dir", dir, "--dry-run"], env("/usr/bin:/bin"));
   assert.equal(human.code, 0);
-  assert.match(human.stdout, /^Dry run: would install the rex-pack CLI launcher \(nothing written\)\./);
+  assert.match(human.stdout, /^Dry run: would install the rexy CLI launcher \(nothing written\)\./);
   assert.match(human.stdout, /^Warning: .* is not on PATH/m);
   assert.ok(!existsSync(join(root, "new")));
   const deps: InstallCliDeps = { env: { PATH: "" }, nodePath: NODE, cliPath: fixturePackage(root) };
   const kept = join(root, "kept");
   installCli({ dir: kept }, deps);
   assert.equal(installCli({ dir: kept, dryRun: true }, deps).action, "would-keep");
-  writeFileSync(join(kept, "rex-pack"), `#!/bin/sh\n${LAUNCHER_MARKER}\nold\n`);
+  writeFileSync(join(kept, "rexy"), `#!/bin/sh\n${LAUNCHER_MARKER}\nold\n`);
   assert.equal(installCli({ dir: kept, dryRun: true }, deps).action, "would-update");
-  assert.equal(readFileSync(join(kept, "rex-pack"), "utf8"), `#!/bin/sh\n${LAUNCHER_MARKER}\nold\n`);
+  assert.equal(readFileSync(join(kept, "rexy"), "utf8"), `#!/bin/sh\n${LAUNCHER_MARKER}\nold\n`);
 });
 
 test("validation: Node < 26, missing dist/cli.js, bad flags exit 2; --help exits 0", async (t) => {
@@ -522,12 +522,12 @@ test("validation: Node < 26, missing dist/cli.js, bad flags exit 2; --help exits
   for (const bad of [["--bogus"], ["extra"], ["--dir"]]) {
     const io = captureIo({ env: { PATH: "" } });
     assert.equal(await runInstallCli(bad, io.io), 2, bad.join(" "));
-    assert.match(io.out.stderr, /^rex-pack install-cli: /);
+    assert.match(io.out.stderr, /^rexy install-cli: /);
   }
   for (const flag of ["--help", "-h"]) {
     const io = captureIo({ env: { PATH: "" } });
     assert.equal(await runInstallCli([flag], io.io), 0);
-    assert.match(io.out.stdout, /rex-pack install-cli \[--dir DIR\] \[--force\] \[--dry-run\] \[--json\]/);
+    assert.match(io.out.stdout, /rexy install-cli \[--dir DIR\] \[--force\] \[--dry-run\] \[--json\]/);
   }
   assert.ok(!existsSync(dir));
 });
@@ -540,8 +540,8 @@ test("human output: headline, launcher, node, cli, and Warning lines", async (t)
   assert.equal(await runInstallCli(["--dir", dir], io), 0);
   assert.equal(out.stderr, "");
   const lines = out.stdout.trimEnd().split("\n");
-  assert.equal(lines[0], "Installed rex-pack CLI launcher.");
-  assert.equal(lines[1], `  Launcher: ${join(dir, "rex-pack")}`);
+  assert.equal(lines[0], "Installed rexy CLI launcher.");
+  assert.equal(lines[1], `  Launcher: ${join(dir, "rexy")}`);
   assert.equal(lines[2], `  Node:     ${NODE} (v${process.versions.node})`);
   assert.equal(lines[3], `  CLI:      ${cliPath}`);
   assert.match(lines[4] ?? "", /^Warning: .* is not on PATH/);
@@ -550,7 +550,7 @@ test("human output: headline, launcher, node, cli, and Warning lines", async (t)
   const parsed = JSON.parse(json.out.stdout) as InstallCliResult;
   assert.equal(parsed.action, "unchanged");
   assert.deepEqual(parsed.warnings, []);
-  assert.equal(renderInstallCliText(parsed).split("\n")[0], "rex-pack CLI launcher is already up to date.");
+  assert.equal(renderInstallCliText(parsed).split("\n")[0], "rexy CLI launcher is already up to date.");
 });
 
 test("classifyVersionManagerDir recognizes each version manager and nothing else", () => {
@@ -619,23 +619,23 @@ test("warnings: shadowed_by_existing for a mise shim (reshim hint) and a plain n
     cliPath: fixturePackage(root),
   });
   const binDir = join(root, "local-bin");
-  const shim = writeExe(join(root, "mise", "shims", "rex-pack"), "#!/bin/sh\nexit 1\n");
+  const shim = writeExe(join(root, "mise", "shims", "rexy"), "#!/bin/sh\nexit 1\n");
   const npmBin = join(root, "npm-global", "bin");
-  const npmLauncher = writeExe(join(npmBin, "rex-pack"), "#!/bin/sh\nexit 0\n");
+  const npmLauncher = writeExe(join(npmBin, "rexy"), "#!/bin/sh\nexit 0\n");
   const notExe = join(root, "plain");
   mkdirSync(notExe);
-  writeFileSync(join(notExe, "rex-pack"), "not executable");
+  writeFileSync(join(notExe, "rexy"), "not executable");
 
   const viaMise = installCli({ dir: binDir }, deps(`${dirname(shim)}:${binDir}`));
   const miseWarning = viaMise.warnings.find((w) => w.code === "shadowed_by_existing");
   assert.deepEqual(miseWarning?.paths, [shim]);
   assert.match(miseWarning?.message ?? "", /mise reshim/);
-  assert.match(miseWarning?.message ?? "", /npm unlink -g rex-pack/);
+  assert.match(miseWarning?.message ?? "", /npm unlink -g rexy/);
   const miseOrder = viaMise.warnings.find((w) => w.code === "ordered_after_version_manager");
   assert.ok(miseOrder);
   assert.doesNotMatch(miseOrder.message, /The launcher works now/);
 
-  const asdfShim = writeExe(join(root, ".asdf", "shims", "rex-pack"), "#!/bin/sh\nexit 1\n");
+  const asdfShim = writeExe(join(root, ".asdf", "shims", "rexy"), "#!/bin/sh\nexit 1\n");
   const viaAsdf = installCli({ dir: binDir }, deps(`${dirname(asdfShim)}:${binDir}`));
   const asdfShadow = viaAsdf.warnings.find((w) => w.code === "shadowed_by_existing");
   assert.deepEqual(asdfShadow?.paths, [asdfShim]);
@@ -644,7 +644,7 @@ test("warnings: shadowed_by_existing for a mise shim (reshim hint) and a plain n
   const viaNpm = installCli({ dir: binDir }, deps(`${notExe}:${npmBin}:${binDir}:/usr/bin`));
   assert.deepEqual(codes(viaNpm), ["shadowed_by_existing"]);
   assert.deepEqual(viaNpm.warnings[0]?.paths, [npmLauncher]);
-  assert.match(viaNpm.warnings[0]?.message ?? "", /npm unlink -g rex-pack/);
+  assert.match(viaNpm.warnings[0]?.message ?? "", /npm unlink -g rexy/);
   assert.ok(viaNpm.warnings[0]?.message.includes(`put ${binDir} earlier in PATH`));
   assert.doesNotMatch(viaNpm.warnings[0]?.message ?? "", /reshim/);
 
@@ -654,7 +654,7 @@ test("warnings: shadowed_by_existing for a mise shim (reshim hint) and a plain n
   assert.deepEqual(behind.warnings, []);
   const selfLink = join(root, "self-link");
   mkdirSync(selfLink);
-  symlinkSync(join(binDir, "rex-pack"), join(selfLink, "rex-pack"));
+  symlinkSync(join(binDir, "rexy"), join(selfLink, "rexy"));
   assert.deepEqual(installCli({ dir: binDir }, deps(`${selfLink}:${binDir}`)).warnings, []);
 });
 
@@ -673,19 +673,19 @@ test("warnings: env without PATH never falls back to process.env.PATH", (t) => {
     process.env.PATH = saved;
   }
   assert.deepEqual(
-    inspectPath(binDir, join(binDir, "rex-pack"), "", root).map((w) => w.code),
+    inspectPath(binDir, join(binDir, "rexy"), "", root).map((w) => w.code),
     ["path_missing"],
   );
 });
 
 test("warnings: /var vs /private/var style aliases and relative PATH entries match binDir", (t) => {
-  const raw = mkdtempSync(join(tmpdir(), "rex-pack-install-alias-"));
+  const raw = mkdtempSync(join(tmpdir(), "rexy-install-alias-"));
   t.after(() => rmSync(raw, { recursive: true, force: true }));
   const real = realpathSync(raw);
   const binDir = join(raw, "bin");
-  const target = join(binDir, "rex-pack");
+  const target = join(binDir, "rexy");
   assert.deepEqual(inspectPath(binDir, target, `${join(real, "bin")}:/usr/bin`, real), []);
-  assert.deepEqual(inspectPath(join(real, "bin"), join(real, "bin", "rex-pack"), `${binDir}:/usr/bin`, real), []);
+  assert.deepEqual(inspectPath(join(real, "bin"), join(real, "bin", "rexy"), `${binDir}:/usr/bin`, real), []);
   assert.deepEqual(inspectPath(binDir, target, "bin:/usr/bin", raw), []);
   const empty = inspectPath(binDir, target, ":/usr/bin", binDir);
   assert.deepEqual(
@@ -719,7 +719,7 @@ test("warnings: installing from a linked git worktree emits worktree_install nam
   }
   const cliIn = (checkout: string) => {
     mkdirSync(join(checkout, "dist"), { recursive: true });
-    writeFileSync(join(checkout, "package.json"), JSON.stringify({ name: "rex-pack" }));
+    writeFileSync(join(checkout, "package.json"), JSON.stringify({ name: "rexy" }));
     writeFileSync(join(checkout, "dist", "cli.js"), "");
     return join(checkout, "dist", "cli.js");
   };
@@ -737,18 +737,18 @@ test("warnings: installing from a linked git worktree emits worktree_install nam
   assert.deepEqual(fromMain.warnings, []);
 });
 
-test("entry points: npm script and rex-pack --help list install-cli", (t) => {
+test("entry points: npm script and rexy --help list install-cli", (t) => {
   const { root, env } = sandbox(t);
   assert.equal(PKG.scripts["install-cli"], "npm run build && node dist/cli.js install-cli");
   const help = run(NODE, [DIST_CLI, "--help"], env("/usr/bin:/bin"), root);
   assert.equal(help.code, 0, help.stderr);
-  assert.match(help.stdout, /rex-pack install-cli \[--dir DIR\] \[--force\] \[--dry-run\] \[--json\]/);
-  for (const existing of ["rex-pack workers", "rex-pack update", "rex-pack mcp"]) {
+  assert.match(help.stdout, /rexy install-cli \[--dir DIR\] \[--force\] \[--dry-run\] \[--json\]/);
+  for (const existing of ["rexy workers", "rexy update", "rexy mcp"]) {
     assert.ok(help.stdout.includes(existing), existing);
   }
   const sub = run(NODE, [DIST_CLI, "install-cli", "--help"], env("/usr/bin:/bin"), root);
   assert.equal(sub.code, 0, sub.stderr);
-  assert.match(sub.stdout, /^rex-pack install-cli: /);
+  assert.match(sub.stdout, /^rexy install-cli: /);
   const firstLine = readFileSync(DIST_CLI, "utf8").split("\n")[0];
   assert.equal(firstLine, "#!/usr/bin/env node");
 });

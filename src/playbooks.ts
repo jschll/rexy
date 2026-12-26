@@ -1,5 +1,5 @@
-// Saved playbooks: Markdown files in the rex-pack config folder that tell the parent agent how to run
-// the pack. rex-pack only lists and removes them; it never runs a playbook's steps.
+// Saved playbooks: Markdown files in the rexy config folder that tell the parent agent how to run
+// the pack. rexy only lists and removes them; it never runs a playbook's steps.
 import { readdirSync, readFileSync, realpathSync, unlinkSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
@@ -308,7 +308,7 @@ export function removePlaybook(opts: PlaybookOptions & { name: string; global: b
   if (!target) {
     let text = opts.global
       ? `no global playbook named "${name}"`
-      : `no playbook named "${name}" here (see rex-pack playbooks)`;
+      : `no playbook named "${name}" here (see rexy playbooks)`;
     for (const e of scanned) {
       if (e.participates || e.name !== name || (e.scope === "project" && !e.here)) continue;
       text += `; ${e.path} has ${e.scope === null ? "front matter " : ""}errors, so fix or delete that file`;

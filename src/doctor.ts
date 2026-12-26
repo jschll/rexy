@@ -32,7 +32,7 @@ function inspectInstall(env: NodeJS.ProcessEnv, service: ServiceCheck) {
         {
           path: root,
           status: "linked worktree (development only)",
-          fix: "Run rex-pack doctor from your permanent installation to check its launcher, service and skills.",
+          fix: "Run rexy doctor from your permanent installation to check its launcher, service and skills.",
         },
       ];
       if (staleBuild()) checks.push({ path: "dist/", status: "stale", fix: "npm run build" });
@@ -43,9 +43,9 @@ function inspectInstall(env: NodeJS.ProcessEnv, service: ServiceCheck) {
       checks.push({ path: "node", status: "no supported Node on PATH", fix: "Upgrade Node and check node --version." });
     if (!onPath || canonicalPath(onPath) !== canonicalPath(checks[0]!.path))
       checks.push({
-        path: onPath ?? "rex-pack",
+        path: onPath ?? "rexy",
         status: onPath ? "shadows installation" : "missing from PATH",
-        fix: "Put the launcher directory first on PATH and run rex-pack doctor.",
+        fix: "Put the launcher directory first on PATH and run rexy doctor.",
       });
     if (git && staleBuild()) checks.push({ path: "dist/", status: "stale", fix: "npm run build" });
     checks.push(service(env, node ?? process.execPath, false), ...skillLinks(env));
@@ -57,7 +57,7 @@ function inspectInstall(env: NodeJS.ProcessEnv, service: ServiceCheck) {
       version: null,
       commit: null,
       node: null,
-      checks: [{ path: ROOT, status: "inspection failed", fix: "Check permissions and reinstall rex-pack." }],
+      checks: [{ path: ROOT, status: "inspection failed", fix: "Check permissions and reinstall rexy." }],
     };
   }
 }
@@ -146,14 +146,14 @@ export function formatDoctor({
     else if (pane.submit !== "atomic")
       lines.push("Compatible fallback. Atomic submission needs both active-screen reads and terminal input.");
     lines.push(`Native board  ${nativeBoard ? "Available" : "Unavailable · consolidated falls back to panes"}`);
-    if (boardSetup && !nativeBoard) lines.push("Enable board  rex-pack config set layout consolidated");
+    if (boardSetup && !nativeBoard) lines.push("Enable board  rexy config set layout consolidated");
     lines.push(`Hidden panes  ${hiddenPanes(capabilities.layout, pane.placement)}`);
   }
   lines.push(
-    singleLine(`rex-pack      ${install.method} ${install.version ?? ""} ${install.commit ?? ""} ${install.root}`),
+    singleLine(`rexy      ${install.method} ${install.version ?? ""} ${install.commit ?? ""} ${install.root}`),
   );
   for (const check of install.checks) lines.push(singleLine(`  ${check.path}  ${check.status} ${check.fix ?? ""}`));
-  if (!claude) lines.push("Claude        Could not check workers. Check the rex-pack config.");
+  if (!claude) lines.push("Claude        Could not check workers. Check the rexy config.");
   for (const worker of claude ?? []) {
     const sdk = worker.sdkInstalled === undefined ? "" : worker.sdkInstalled ? ", SDK loaded" : ", SDK unavailable";
     lines.push(

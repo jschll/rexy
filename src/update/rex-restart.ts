@@ -390,45 +390,45 @@ export const BOUND_RESTART_SCRIPT =
   sh`
 mode=$1; expect_host=$2; prev=$3; manager=$4; token=$5; delay=$6; within=$7; job=$8
 unset REX_SERVER
-case "$token" in ''|*[!A-Za-z0-9]*) echo "rex-pack update: bad token" >&2; exit 2 ;; esac
-case "$mode" in idle-stop|restart) ;; *) echo "rex-pack update: bad mode" >&2; exit 2 ;; esac
-[ -n "$prev" ] || { echo "rex-pack update: no instance ID to check" >&2; exit 82; }
-rex_bin=$(verified_tool rex) || { echo "rex-pack update: no verified rex executable on this host" >&2; exit 85; }
+case "$token" in ''|*[!A-Za-z0-9]*) echo "rexy update: bad token" >&2; exit 2 ;; esac
+case "$mode" in idle-stop|restart) ;; *) echo "rexy update: bad mode" >&2; exit 2 ;; esac
+[ -n "$prev" ] || { echo "rexy update: no instance ID to check" >&2; exit 82; }
+rex_bin=$(verified_tool rex) || { echo "rexy update: no verified rex executable on this host" >&2; exit 85; }
 st=$(mktemp 2>/dev/null) || exit 85
-"$rex_bin" server status --json --autostart=false </dev/null >"$st" 2>/dev/null || { rm -f "$st"; echo "rex-pack update: could not read this host's Rex server status" >&2; exit 85; }
+"$rex_bin" server status --json --autostart=false </dev/null >"$st" 2>/dev/null || { rm -f "$st"; echo "rexy update: could not read this host's Rex server status" >&2; exit 85; }
 host=$(jget host_id "$st"); inst=$(jget instance_id "$st"); sess=$(jget session_count "$st"); rm -f "$st"
-if [ -n "$expect_host" ] && [ "$host" != "$expect_host" ]; then echo "rex-pack update: this machine's Rex server reports a different host ID" >&2; exit 81; fi
-[ "$inst" = "$prev" ] || { echo "rex-pack update: the Rex server is no longer the instance that was checked" >&2; exit 82; }
+if [ -n "$expect_host" ] && [ "$host" != "$expect_host" ]; then echo "rexy update: this machine's Rex server reports a different host ID" >&2; exit 81; fi
+[ "$inst" = "$prev" ] || { echo "rexy update: the Rex server is no longer the instance that was checked" >&2; exit 82; }
 case "$manager" in
-  systemd-user) sup=$(verified_tool systemd-run) && sc=$(verified_tool systemctl) || { echo "rex-pack update: systemd-run is not available" >&2; exit 84; } ;;
-  launchd) sup=$(verified_tool launchctl) || { echo "rex-pack update: launchctl is not available" >&2; exit 84; } ;;
-  *) echo "rex-pack update: no supervisor" >&2; exit 84 ;;
+  systemd-user) sup=$(verified_tool systemd-run) && sc=$(verified_tool systemctl) || { echo "rexy update: systemd-run is not available" >&2; exit 84; } ;;
+  launchd) sup=$(verified_tool launchctl) || { echo "rexy update: launchctl is not available" >&2; exit 84; } ;;
+  *) echo "rexy update: no supervisor" >&2; exit 84 ;;
 esac
 uid=$(id -u 2>/dev/null)
 if [ "$mode" = restart ]; then
   [ "$manager" = systemd-user ] && exec "$sup" --user --collect --quiet "$sc" --user restart rex.service
   exec "$sup" kickstart -k "gui/$uid/${LAUNCHD_LABEL}"
 fi
-case "$sess" in ''|*[!0-9]*) echo "rex-pack update: could not read the session count" >&2; exit 85 ;; esac
-[ "$sess" -gt 1 ] && { echo "rex-pack update: $((sess - 1)) other Rex session(s) open" >&2; exit 83; }
+case "$sess" in ''|*[!0-9]*) echo "rexy update: could not read the session count" >&2; exit 85 ;; esac
+[ "$sess" -gt 1 ] && { echo "rexy update: $((sess - 1)) other Rex session(s) open" >&2; exit 83; }
 case "$delay" in ''|*[!0-9]*) delay=2 ;; esac
 case "$within" in ''|*[!0-9]*) within=0 ;; esac
-[ "$within" -ge $((delay + 3)) ] || { echo "rex-pack update: insufficient time remaining before target timeout to schedule stop" >&2; exit 86; }
+[ "$within" -ge $((delay + 3)) ] || { echo "rexy update: insufficient time remaining before target timeout to schedule stop" >&2; exit 86; }
 now_s=$(date +%s 2>/dev/null); case "$now_s" in ''|*[!0-9]*) exit 85 ;; esac
 expiry=$((now_s + within - 1))
-state="$\{XDG_STATE_HOME:-$HOME/.local/state}/rex-pack"
+state="$\{XDG_STATE_HOME:-$HOME/.local/state}/rexy"
 mkdir -p "$state" 2>/dev/null || exit 85
 result="$state/idle-stop-$token"; rm -f "$result"
 if [ "$manager" = systemd-user ]; then
-  exec "$sup" --user --collect --quiet --unit="rex-pack-idle-stop-$token" /bin/sh -c "$job" rex-pack-idle-stop "$rex_bin" "$expect_host" "$prev" "$result" "$delay" "$expiry"
+  exec "$sup" --user --collect --quiet --unit="rexy-idle-stop-$token" /bin/sh -c "$job" rexy-idle-stop "$rex_bin" "$expect_host" "$prev" "$result" "$delay" "$expiry"
 fi
-label="com.superlogical.rex-pack.idle-stop.$token"
-exec "$sup" submit -l "$label" -- /bin/sh -c "$job" rex-pack-idle-stop "$rex_bin" "$expect_host" "$prev" "$result" "$delay" "$expiry" "$sup" "$label"
+label="com.superlogical.rexy.idle-stop.$token"
+exec "$sup" submit -l "$label" -- /bin/sh -c "$job" rexy-idle-stop "$rex_bin" "$expect_host" "$prev" "$result" "$delay" "$expiry" "$sup" "$label"
 `;
 
 export const READ_STOP_RESULT_SCRIPT = sh`
 case "$1" in ''|*[!A-Za-z0-9]*) exit 2 ;; esac
-f="$\{XDG_STATE_HOME:-$HOME/.local/state}/rex-pack/idle-stop-$1"
+f="$\{XDG_STATE_HOME:-$HOME/.local/state}/rexy/idle-stop-$1"
 if [ -f "$f" ]; then sed -n '1p' "$f"; rm -f "$f"; else echo none; fi
 `;
 
@@ -445,7 +445,7 @@ export function boundRestartArgs(
     args: [
       "-c",
       BOUND_RESTART_SCRIPT,
-      "rex-pack-restart",
+      "rexy-restart",
       mode,
       req.expectedHostId ?? "",
       req.previousInstanceId,

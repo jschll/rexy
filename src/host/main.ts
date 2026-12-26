@@ -15,7 +15,7 @@ async function main(args: string[]): Promise<void> {
   }
   const [flag, file] = args;
   if (args.length !== 2 || flag !== "--spec" || !file || !isAbsolute(file)) {
-    throw new Error("usage: rex-pack host --spec <absolute path>");
+    throw new Error("usage: rexy host --spec <absolute path>");
   }
   const spec = HostSpec.parse(JSON.parse(readFileSync(file, "utf8")));
   if (!spec.trust.folder || !spec.trust.hooks)
@@ -23,7 +23,7 @@ async function main(args: string[]): Promise<void> {
   const provider: ProviderDescriptor = PROVIDERS[spec.provider];
   validateState(spec, provider.extraForbiddenStateRoots());
   for (const key of Object.keys(process.env)) {
-    if (key.startsWith("REX_PACK_") || provider.scrubHostEnv(key)) delete process.env[key];
+    if (key.startsWith("REXY_") || provider.scrubHostEnv(key)) delete process.env[key];
   }
   const { configDirEnv } = provider;
   if (configDirEnv && spec.configDirEnv === null) delete process.env[configDirEnv];

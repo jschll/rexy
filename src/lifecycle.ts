@@ -38,7 +38,7 @@ export interface Ctx {
   cwd?: string | null;
   /** Extra ownership rule: jobs this returns true for belong to the caller (HTTP mode). */
   owns?: (job: Job) => boolean;
-  /** The parent's durable identity. Default: REX_PACK_PARENT_ID, else REX_SESSION. */
+  /** The parent's durable identity. Default: REXY_PARENT_ID, else REX_SESSION. */
   parentIdentity?: string | null;
   /** A verified local caller owns its workers even when they run in another session. */
   keepParentIdentity?: boolean;
@@ -146,7 +146,7 @@ export interface LaunchOptions {
   /** Confirm the worker's folder-trust dialog when it names workdir. */
   trust?: boolean;
   trustHooks?: boolean;
-  /** Run in a new git worktree (branch rex-pack/<id>) made from workdir's checkout. */
+  /** Run in a new git worktree (branch rexy/<id>) made from workdir's checkout. */
   worktree?: boolean;
   launchTimeoutMs?: number;
   retry?: { usageLimits?: boolean; afterInterruption?: boolean };
@@ -465,7 +465,7 @@ export function settleDecision(
 /** The caller's durable parent identity, or null when it has none. */
 function parentIdentityOf(ctx: Pick<Ctx, "parentIdentity">): string | null {
   if (ctx.parentIdentity !== undefined) return ctx.parentIdentity || null;
-  return process.env.REX_PACK_PARENT_ID || process.env.REX_SESSION || null;
+  return process.env.REXY_PARENT_ID || process.env.REX_SESSION || null;
 }
 
 /** Whether the caller launched the job: the same parent pane, or the same durable parent identity. */
@@ -478,7 +478,7 @@ export function ownedBy(ctx: Ctx, job: Job): boolean {
 /** The configured state folder, before anything creates or resolves it. */
 export function stateRoot(): string {
   const xdg = process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
-  return process.env.REX_PACK_STATE_DIR ?? join(xdg, "rex-pack");
+  return process.env.REXY_STATE_DIR ?? join(xdg, "rexy");
 }
 
 export function defaultStateDir(): string {

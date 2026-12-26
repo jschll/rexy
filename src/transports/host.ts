@@ -447,7 +447,7 @@ export class HostTransport extends HostProcess {
     if (run.mode === "auto") {
       const reserved = reserveAutoResume(this.directory(job));
       if (!reserved.allowed) {
-        const reason = `${reserved.count} automatic resumes in the last 5 minutes; run rex-pack resume ${job.id} if appropriate`;
+        const reason = `${reserved.count} automatic resumes in the last 5 minutes; run rexy resume ${job.id} if appropriate`;
         return notResumed(holdJob(ctx, job, reason), "cap_reached", reason);
       }
     }
@@ -478,7 +478,7 @@ export class HostTransport extends HostProcess {
       layout = await layoutLock(ctx, run.lockOpts);
     } catch (error) {
       if (!(error instanceof LockWaitEnded)) throw error;
-      return notResumed(job, "none", `${run.endedReason(error.why)}: another rex-pack command holds the layout lock`);
+      return notResumed(job, "none", `${run.endedReason(error.why)}: another rexy command holds the layout lock`);
     }
     let opened: Job | null = null;
     let outcome: ResumeOutcome;

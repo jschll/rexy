@@ -1,4 +1,4 @@
-// `rex-pack stack restack` and `submit` on the graphite backend, end to end: the built CLI in a scratch repo with a
+// `rexy stack restack` and `submit` on the graphite backend, end to end: the built CLI in a scratch repo with a
 // real bare origin, a configurable fake `gt` on PATH that really rebases and pushes, and a fake `gh` reading prs.json.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

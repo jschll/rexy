@@ -42,9 +42,9 @@ export const Job = z.object({
   // The host epoch whose observation produced this row state; fences writers from an older epoch.
   host_epoch: z.int().positive().nullable().default(null),
   ...nullStrings("reset_at", "wait_reason", "interruption_reason"),
-  // Set when rex-pack could not tell what became of the work, so nothing resumes or closes it by itself.
+  // Set when rexy could not tell what became of the work, so nothing resumes or closes it by itself.
   held_for_inspection: z.boolean().default(false),
-  // The parent's durable identity (REX_PACK_PARENT_ID, else REX_SESSION) and launching job, for recovery.
+  // The parent's durable identity (REXY_PARENT_ID, else REX_SESSION) and launching job, for recovery.
   ...nullStrings("parent_identity", "parent_job_id"),
   ...nullStrings("worker_session", "worker_parent", "opened_at"),
   worktree_root: nullString(),
@@ -108,7 +108,7 @@ export class Store {
   }
 
   constructor(path: string) {
-    // busy_timeout first: parallel `rex-pack launch` processes open the file at the same moment.
+    // busy_timeout first: parallel `rexy launch` processes open the file at the same moment.
     this.db = new DatabaseSync(path, { timeout: 5000 });
     this.db.exec(`PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, parent_block TEXT NOT NULL, block_id TEXT,

@@ -1,20 +1,21 @@
 {
-  "name": "rex-pack",
+  "name": "rexy",
   "version": "1.1.0",
+  "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/boundsj/rex-pack.git"
+    "url": "git+https://github.com/jschll/rexy.git"
   },
-  "homepage": "https://github.com/boundsj/rex-pack#readme",
+  "homepage": "https://github.com/jschll/rexy#readme",
   "bugs": {
-    "url": "https://github.com/boundsj/rex-pack/issues"
+    "url": "https://github.com/jschll/rexy/issues"
   },
   "keywords": ["rex", "cli", "coding-agents", "mcp", "git-worktrees"],
   "description": "Delegate bounded tasks to other coding agents (Claude Code, Codex, Antigravity agy, and more) in Rex panes, and collect their complete results.",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "rex-pack": "dist/cli.js"
+    "rexy": "dist/cli.js"
   },
   "files": [
     "libexec",
@@ -28,7 +29,6 @@
     "node": ">=26.15.1"
   },
   "scripts": {
-    "prepublishOnly": "npm run check && npm test && npm run test:pack",
     "build": "rm -rf dist && tsc -p tsconfig.json && chmod +x dist/cli.js",
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",

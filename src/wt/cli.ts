@@ -1,4 +1,4 @@
-// `rex-pack wt`: create, enter, list, and clean up git worktrees for people (no Rex pane needed).
+// `rexy wt`: create, enter, list, and clean up git worktrees for people (no Rex pane needed).
 import { spawn } from "node:child_process";
 import { closeSync, constants, openSync, writeSync } from "node:fs";
 import { constants as osConstants } from "node:os";
@@ -11,15 +11,15 @@ import { renderWtCleanup, renderWtCleanupMerged, renderWtList } from "./render.t
 import { renderZshInit } from "./zsh.ts";
 
 const wtCmd = (command: string, args: string | undefined, summary: string) => ({
-  prefix: "rex-pack wt",
+  prefix: "rexy wt",
   command,
   args,
   summary,
 });
 
 const WT_HELP_DOC: HelpDoc = {
-  name: "rex-pack wt",
-  tagline: "git worktrees under ~/.rex-pack/worktrees/<repo>/<name>, shared with launch --worktree.",
+  name: "rexy wt",
+  tagline: "git worktrees under ~/.rexy/worktrees/<repo>/<name>, shared with launch --worktree.",
   sections: [
     {
       title: "Commands",
@@ -32,30 +32,26 @@ const WT_HELP_DOC: HelpDoc = {
         wtCmd(
           "list",
           "[--json] [--no-color] [--ascii]",
-          "Worktrees of this repo with state, pull request (via gh), and rex-pack jobs. Alias: ls.",
+          "Worktrees of this repo with state, pull request (via gh), and rexy jobs. Alias: ls.",
         ),
         wtCmd(
           "cleanup",
           "[-f|--force] [NAME] [--no-cd] [--json]",
-          "Remove NAME (default: current worktree) and its branch. Refuses with uncommitted changes, unmerged commits, or an active rex-pack job unless --force; never removes a locked or main worktree.",
+          "Remove NAME (default: current worktree) and its branch. Refuses with uncommitted changes, unmerged commits, or an active rexy job unless --force; never removes a locked or main worktree.",
         ),
         wtCmd(
           "cleanup",
           "--merged [--dry-run] [--no-cd] [--json]",
           "Remove every clean worktree whose branch's pull request merged (needs gh).",
         ),
-        wtCmd(
-          "init",
-          "zsh",
-          'Print the zsh integration. Add after compinit in ~/.zshrc: eval "$(rex-pack wt init zsh)"',
-        ),
+        wtCmd("init", "zsh", 'Print the zsh integration. Add after compinit in ~/.zshrc: eval "$(rexy wt init zsh)"'),
       ],
     },
   ],
   notes: [
     {
       label: "Shell",
-      text: "With zsh init, `wt NAME` and `rex-pack wt NAME` change folder (saving WT_PREV_DIR), `wt NAME CMD...` runs CMD there, and `wt cleanup` / `rex-pack wt cleanup` returns to WT_PREV_DIR (or wt-origin).",
+      text: "With zsh init, `wt NAME` and `rexy wt NAME` change folder (saving WT_PREV_DIR), `wt NAME CMD...` runs CMD there, and `wt cleanup` / `rexy wt cleanup` returns to WT_PREV_DIR (or wt-origin).",
     },
     {
       label: "Reserved",
@@ -63,7 +59,7 @@ const WT_HELP_DOC: HelpDoc = {
     },
     {
       label: "Folder",
-      text: "REX_PACK_WORKTREES_DIR, else WT_HOME, else $REX_PACK_STATE_DIR/worktrees, else ~/.rex-pack/worktrees.",
+      text: "REXY_WORKTREES_DIR, else WT_HOME, else $REXY_STATE_DIR/worktrees, else ~/.rexy/worktrees.",
     },
     { label: "Exit codes", text: "0 ok · 1 refused or failed · 2 bad usage" },
   ],
@@ -81,7 +77,7 @@ export interface WtCliIo {
 
 type Ctx = { io: WtCliIo; cwd: string; env: NodeJS.ProcessEnv };
 
-const DIRECTIVE_ENV = "REX_PACK_WT_DIRECTIVE_FILE";
+const DIRECTIVE_ENV = "REXY_WT_DIRECTIVE_FILE";
 const noCd = (values: { "no-cd"?: boolean | undefined }, env: NodeJS.ProcessEnv): boolean => {
   if (values["no-cd"]) return true;
   const raw = env.WT_NO_CD?.trim().toLowerCase();
@@ -100,7 +96,7 @@ const json = (io: WtCliIo, value: unknown) => {
 };
 
 // INVARIANT: only writes into a regular file that already exists (the shell function's mktemp file) and never
-// creates one, so a stale REX_PACK_WT_DIRECTIVE_FILE cannot make rex-pack drop files around the disk.
+// creates one, so a stale REXY_WT_DIRECTIVE_FILE cannot make rexy drop files around the disk.
 function writeDirective(env: NodeJS.ProcessEnv, dir: string): boolean {
   const file = env[DIRECTIVE_ENV];
   if (!file || !isFile(file)) return false;
@@ -120,7 +116,7 @@ function createdNote(result: WtEnterResult, color: boolean): string {
   const dirty = result.origin_dirty
     ? "; note: your checkout has uncommitted changes, which the new worktree does not include"
     : "";
-  const lead = color ? green("rex-pack wt: created", true) : "rex-pack wt: created";
+  const lead = color ? green("rexy wt: created", true) : "rexy wt: created";
   return `${lead} ${singleLine(result.path)} ${dim(`on ${how}${dirty}`, color)}\n`;
 }
 
@@ -149,7 +145,7 @@ export function runInDir(cmd: string[], cwd: string, env: NodeJS.ProcessEnv, io:
       resolve(code);
     };
     child.on("error", (error: NodeJS.ErrnoException) => {
-      io.stderr.write(`rex-pack wt: ${singleLine(file)}: ${error.message}\n`);
+      io.stderr.write(`rexy wt: ${singleLine(file)}: ${error.message}\n`);
       finish(error.code === "ENOENT" ? 127 : 126);
     });
     child.on("exit", (code, signal) => finish(code ?? signalCode(signal)));
@@ -251,7 +247,7 @@ async function dispatch(c: Ctx, raw: string[]): Promise<number> {
   if (sub === "list" || sub === "ls") return list(c, rest);
   if (sub === "cleanup") return cleanup(c, rest);
   if (sub === "init") {
-    if (rest.length !== 1 || rest[0] !== "zsh") throw usageError(c, "wt init supports only zsh: rex-pack wt init zsh");
+    if (rest.length !== 1 || rest[0] !== "zsh") throw usageError(c, "wt init supports only zsh: rexy wt init zsh");
     c.io.stdout.write(renderZshInit());
     return 0;
   }
@@ -262,14 +258,14 @@ const isParseError = (error: unknown) =>
   typeof (error as { code?: unknown })?.code === "string" &&
   (error as { code: string }).code.startsWith("ERR_PARSE_ARGS");
 
-/** Run `rex-pack wt` with its arguments; returns the exit code. */
+/** Run `rexy wt` with its arguments; returns the exit code. */
 export async function runWt(raw: string[], io: WtCliIo): Promise<number> {
   const c: Ctx = { io, cwd: io.cwd ?? process.cwd(), env: io.env ?? process.env };
   try {
     return await dispatch(c, raw);
   } catch (error) {
     const errColor = detectRenderOptions(c.env, io.stderr).color;
-    const prefix = red("rex-pack wt:", errColor);
+    const prefix = red("rexy wt:", errColor);
     if (error instanceof WtError) {
       io.stderr.write(`${prefix} ${error.message}\n`);
       return error.exitCode;

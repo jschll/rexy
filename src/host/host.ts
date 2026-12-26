@@ -34,7 +34,7 @@ interface HostOptions extends retry.RetryOptions {
 }
 
 const SUPERSEDED = "a newer host took over this job; this one takes no more input";
-const WAITING_FOR_BRIEF = "Waiting for the initial task from rex-pack; type again once it starts.";
+const WAITING_FOR_BRIEF = "Waiting for the initial task from rexy; type again once it starts.";
 const ignore = (): undefined => undefined;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 function quietly(work: () => unknown): void {
@@ -339,7 +339,7 @@ class Host {
   /**
    * SAFETY: the provider died under a live host. Its turn ends interrupted, not failed; with resume
    * after interruption on, the host exits by itself (reaping the group, giving up its lease) so
-   * rex-pack can resume the turn in a new host, and a wait it can restore keeps its turn.waiting.
+   * rexy can resume the turn in a new host, and a wait it can restore keeps its turn.waiting.
    */
   private providerExited(event: Exited) {
     if (!this.open && !this.stopping && !this.exited) {

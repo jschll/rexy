@@ -58,7 +58,7 @@ export class Commands {
         return true;
       };
       stop = (reason: string) => {
-        const error = `rex-pack can't tell whether turn ${turn.turn} got this input (${reason}). Don't send it again; wait for the turn and read its report.`;
+        const error = `rexy can't tell whether turn ${turn.turn} got this input (${reason}). Don't send it again; wait for the turn and read its report.`;
         if (done({ error, unknown: true })) reject(new UnknownOutcome(error));
       };
       timer = setTimeout(() => stop(`no confirmation within ${deadlineMs / 1000} s`), deadlineMs);

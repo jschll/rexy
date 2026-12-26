@@ -1,5 +1,5 @@
 // Smoke tests for the shared real-process helpers: each fake runs as a real child process against
-// the real consumer (src/rex.ts, the pinned Claude Agent SDK, the built `rex-pack mcp`).
+// the real consumer (src/rex.ts, the pinned Claude Agent SDK, the built `rexy mcp`).
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { Socket } from "node:net";
@@ -176,11 +176,11 @@ test("fake claude speaks the SDK wire protocol: tool permission, file write, int
 });
 
 test("mcp harness: stdio gate, help over stdio, and token-gated HTTP", { skip: !existsSync(DIST_CLI) }, async (t) => {
-  const skill = readFileSync(join(REPO, "skills/rex-pack/SKILL.md"), "utf8");
+  const skill = readFileSync(join(REPO, "skills/rexy/SKILL.md"), "utf8");
   const fake = fakeRexCli(t);
   const parent = fake.addSession("parent");
   const state = tempDir(t);
-  const env = { REX_PACK_STATE_DIR: state, HOME: state, XDG_CONFIG_HOME: state };
+  const env = { REXY_STATE_DIR: state, HOME: state, XDG_CONFIG_HOME: state };
 
   const stdio = await startStdioMcp(t, { env: fake.env({ ...env, REX_BLOCK: parent.blockId }) });
   const names = (await stdio.client.listTools()).tools.map((tool) => tool.name);

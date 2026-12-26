@@ -1,11 +1,11 @@
 # Remote MCP server over Streamable HTTP
 
-`rex-pack mcp --http` serves the same 22 MCP tools over Streamable HTTP so remote MCP clients (for
+`rexy mcp --http` serves the same 22 MCP tools over Streamable HTTP so remote MCP clients (for
 example, an agent running on a cloud box joined to your Tailscale tailnet) can launch and watch
 workers without sitting inside a pre-existing Rex pane. macOS is supported. The Linux
 `systemd --user` service and other Linux instructions are provided on a best-effort basis.
 
-Run **one server per worker machine**. `rex-pack` needs local access to your checkout folders, git
+Run **one server per worker machine**. `rexy` needs local access to your checkout folders, git
 worktrees, SQLite job store, host Unix sockets, and local Rex Server.
 
 ---
@@ -17,35 +17,35 @@ jobs in the selected session.
 
 ## Quick start (background service)
 
-Use Node 26.15.1 or later. After upgrading Node, let workers finish and run `rex-pack update --only rex-pack --yes`
+Use Node 26.15.1 or later. After upgrading Node, let workers finish and run `rexy update --only rexy --yes`
 with the new Node on your PATH. This refreshes the matching service file without restarting it.
 To load the new Node and build on macOS, reload the
 service from your login shell.
 
 ```sh
-launchctl bootout "gui/$(id -u)/dev.bounds.rex-pack.mcp" &&
-  launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/dev.bounds.rex-pack.mcp.plist"
+launchctl bootout "gui/$(id -u)/dev.jschll.rexy.mcp" &&
+  launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/dev.jschll.rexy.mcp.plist"
 ```
 
-On Linux, run `systemctl --user daemon-reload && systemctl --user restart rex-pack-mcp.service`.
-Check `rex-pack mcp service status`. Restart foreground servers and reconnect clients.
+On Linux, run `systemctl --user daemon-reload && systemctl --user restart rexy-mcp.service`.
+Check `rexy mcp service status`. Restart foreground servers and reconnect clients.
 
-[Install rex-pack](install.md) on the machine you want to expose, then install the per-user background
+[Install rexy](install.md) on the machine you want to expose, then install the per-user background
 service from your normal login shell (so it captures your `PATH` with `node`, `rex`, and your
 worker CLIs):
 
 ```sh
-rex-pack mcp service install
-rex-pack mcp service status
+rexy mcp service install
+rexy mcp service status
 ```
 
 What `service install` does by default:
 
 - Listens on `http://127.0.0.1:7429/mcp`.
-- Generates a `0600` bearer token at `~/.config/rex-pack/mcp-token` (or `$XDG_CONFIG_HOME/rex-pack/mcp-token`) if missing, and reuses it on reinstall. Pass `--generate-token` to rotate it.
+- Generates a `0600` bearer token at `~/.config/rexy/mcp-token` (or `$XDG_CONFIG_HOME/rexy/mcp-token`) if missing, and reuses it on reinstall. Pass `--generate-token` to rotate it.
 - Sets the default workspace root to `~/Developer` if it exists, else `$HOME` (override with `--default-dir`).
-- **macOS:** installs a `launchd` LaunchAgent (`dev.bounds.rex-pack.mcp`) at `~/Library/LaunchAgents/dev.bounds.rex-pack.mcp.plist` with logs in `~/.local/state/rex-pack/logs/mcp-http.{log,err.log}`.
-- **Linux:** installs a `systemd --user` unit (`rex-pack-mcp.service`) at `~/.config/systemd/user/rex-pack-mcp.service` (logs via `journalctl --user -u rex-pack-mcp.service`). Run `loginctl enable-linger $USER` if you want it to stay up after logout.
+- **macOS:** installs a `launchd` LaunchAgent (`dev.jschll.rexy.mcp`) at `~/Library/LaunchAgents/dev.jschll.rexy.mcp.plist` with logs in `~/.local/state/rexy/logs/mcp-http.{log,err.log}`.
+- **Linux:** installs a `systemd --user` unit (`rexy-mcp.service`) at `~/.config/systemd/user/rexy-mcp.service` (logs via `journalctl --user -u rexy-mcp.service`). Run `loginctl enable-linger $USER` if you want it to stay up after logout.
 
 ### Expose it on your tailnet
 
@@ -73,8 +73,8 @@ Use the client's secret store or token-file setting. Omit the file's trailing ne
 the header. Keep the token out of command arguments, shell history, and logs.
 
 If your MCP client only supports **tools** and cannot read **MCP resources**
-(`skill://rex-pack/SKILL.md`), tell it to call the read-only `help` tool to read the full
-`rex-pack` usage guide.
+(`skill://rexy/SKILL.md`), tell it to call the read-only `help` tool to read the full
+`rexy` usage guide.
 
 ---
 
@@ -82,7 +82,7 @@ If your MCP client only supports **tools** and cannot read **MCP resources**
 
 **Migration from unauthenticated loopback.** Every HTTP server now requires a bearer token,
 including on `127.0.0.1` and `::1`. A foreground server without a token exits with code 2
-before listening. For an old service installed with `--no-auth`, run `rex-pack mcp service install`
+before listening. For an old service installed with `--no-auth`, run `rexy mcp service install`
 again with your original options except `--no-auth`. Existing services with a private, valid
 token file need no change. Set the Authorization header on every client, including local ones.
 
@@ -90,14 +90,14 @@ For foreground use, pass an existing private token file or create one once. This
 creates a separate file and refuses to overwrite it:
 
 ```sh
-token_file="${XDG_CONFIG_HOME:-$HOME/.config}/rex-pack/foreground-token"
+token_file="${XDG_CONFIG_HOME:-$HOME/.config}/rexy/foreground-token"
 (umask 077 && mkdir -p "$(dirname "$token_file")" && set -C && openssl rand -hex 32 > "$token_file")
 ```
 
 Start the server with the path to the file:
 
 ```sh
-rex-pack mcp --http \
+rexy mcp --http \
   --host 127.0.0.1 \
   --port 7429 \
   --path /mcp \
@@ -107,20 +107,20 @@ rex-pack mcp --http \
 
 | Setting | Flag | Environment variable | Default |
 | --- | --- | --- | --- |
-| Bind host | `--host` | `REX_PACK_MCP_HOST` | `127.0.0.1` |
-| Bind port | `--port` | `REX_PACK_MCP_PORT` | `7429` |
-| Endpoint path | `--path` | `REX_PACK_MCP_PATH` | `/mcp` |
-| Default folder | `--default-dir` | `REX_PACK_MCP_DEFAULT_DIR` | `config.mcp.defaultDir`, else `~/Developer`, else `$HOME` |
-| Bearer token | `--token-file` | `REX_PACK_MCP_TOKEN` or `REX_PACK_MCP_TOKEN_FILE` | required |
+| Bind host | `--host` | `REXY_MCP_HOST` | `127.0.0.1` |
+| Bind port | `--port` | `REXY_MCP_PORT` | `7429` |
+| Endpoint path | `--path` | `REXY_MCP_PATH` | `/mcp` |
+| Default folder | `--default-dir` | `REXY_MCP_DEFAULT_DIR` | `config.mcp.defaultDir`, else `~/Developer`, else `$HOME` |
+| Bearer token | `--token-file` | `REXY_MCP_TOKEN` or `REXY_MCP_TOKEN_FILE` | required |
 
-The first configured source wins in this order — `--token-file`, `REX_PACK_MCP_TOKEN`, then
-`REX_PACK_MCP_TOKEN_FILE`. An empty or invalid value stops startup. Use a random token made of
+The first configured source wins in this order — `--token-file`, `REXY_MCP_TOKEN`, then
+`REXY_MCP_TOKEN_FILE`. An empty or invalid value stops startup. Use a random token made of
 letters, digits, or `-._~+/` with optional trailing `=` padding. A regular file may end with
 one newline and must have no group or other permissions (`chmod 600`). If other users could
 read it, rotate the token and update clients. Restart the server to load the new token.
 
 There is intentionally **no `--token` CLI flag**, so secrets never appear in `ps` output, shell
-history, or service unit files. When `REX_PACK_MCP_TOKEN` is used, the server deletes it from
+history, or service unit files. When `REXY_MCP_TOKEN` is used, the server deletes it from
 `process.env` at startup before spawning any child process.
 
 ---
@@ -130,7 +130,7 @@ history, or service unit files. When `REX_PACK_MCP_TOKEN` is used, the server de
 HTTP callers do not need a pre-existing `REX_BLOCK`:
 
 - **Lazy session per MCP session:** the first untargeted `launch` or `run` in an MCP session creates a labeled
-  Rex session (`rex-pack-<6hex>`) directly with that worker pane (no idle dummy shell pane).
+  Rex session (`rexy-<6hex>`) directly with that worker pane (no idle dummy shell pane).
   Subsequent parallel or follow-up workers split into the same Rex session.
 - **Live visibility:** `launch`, `run`, and `ls` return `session_id` and `session_label` so you can
   open the session in any Rex client, watch workers live, and approve prompts directly.
@@ -138,7 +138,7 @@ HTTP callers do not need a pre-existing `REX_BLOCK`:
   sessions or open worker panes. (`launch` + `wait` or `run` with `keep: true` leaves panes open;
   default `run` closes settled panes.)
 - **Worker placement:** External clients can omit both placement arguments for the on-demand
-  session. From a Rex pane, [verify the caller](../skills/rex-pack/SKILL.md) and supply `session` (full `session:<uuid>` or exact
+  session. From a Rex pane, [verify the caller](../skills/rexy/SKILL.md) and supply `session` (full `session:<uuid>` or exact
   unique label) and `block` (full parent `block:<uuid>`). The first worker splits to the right.
   Further workers stack below it in the same window with focus unchanged. Reuse the parent ID
   for every call. Omitting `block` requires a single pane across the entire session.
@@ -169,7 +169,7 @@ HTTP callers do not need a pre-existing `REX_BLOCK`:
   `Origin` must be loopback or match `Host`.
 - **No daemon-cwd auto-trust:** HTTP mode disables `inParentFolder` auto-trust and never falls back
   to `process.cwd()` or client `roots/list`. Callers pass an explicit `dir` (absolute, or relative
-  to `--default-dir`), and standard `rex-pack` trust, approval, and redaction rules apply.
+  to `--default-dir`), and standard `rexy` trust, approval, and redaction rules apply.
 - **Worktrees:** `wt` works on whatever repository `dir` resolves to, and `cleanup` with `force`
   removes uncommitted work, which gives a caller no capability beyond what `launch` already has.
 - **Stacked PRs:** `stack` resolves `dir` the same way (absolute, or relative to `--default-dir`;
@@ -178,7 +178,7 @@ HTTP callers do not need a pre-existing `REX_BLOCK`:
   session's on-demand Rex session (or `session`), never anchored to a synthetic `mcp:` ID, and fall
   back to `git diff --stat` or the worktree path when Rex is not reachable. Every reply, including
   `diff` patches, goes through the same secret redaction as other tools.
-- **Stdio unchanged:** `rex-pack mcp` (without `--http`) keeps its strict `REX_BLOCK` verification
+- **Stdio unchanged:** `rexy mcp` (without `--http`) keeps its strict `REX_BLOCK` verification
   gate and returns an empty server outside Rex.
 
 ---
@@ -186,10 +186,10 @@ HTTP callers do not need a pre-existing `REX_BLOCK`:
 ## Managing and uninstalling the service
 
 ```sh
-rex-pack mcp service status                    # running state, PID, URL, auth, log paths, tailscale hint
-rex-pack mcp service install --generate-token  # rotate token and restart the service
-rex-pack mcp service uninstall                 # stop and remove the LaunchAgent / systemd unit
+rexy mcp service status                    # running state, PID, URL, auth, log paths, tailscale hint
+rexy mcp service install --generate-token  # rotate token and restart the service
+rexy mcp service uninstall                 # stop and remove the LaunchAgent / systemd unit
 ```
 
-`uninstall` keeps `~/.config/rex-pack/mcp-token` on disk and prints its path so you can delete it
+`uninstall` keeps `~/.config/rexy/mcp-token` on disk and prints its path so you can delete it
 explicitly if you want. To stop publishing over Tailscale, run `tailscale serve --https=443 off`.

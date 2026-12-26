@@ -1,5 +1,5 @@
 -- One list, one detail view. Only the selected job can receive an action.
-local Board = rex.block_type({ name = "dev.rexpack.board", title = "rex-pack · Workers" })
+local Board = rex.block_type({ name = "dev.rexy.board", title = "rexy · Workers" })
 local function ink(fg, bg, bold)
   return rex.tui.style({ fg = fg, bg = bg, bold = bold or false })
 end
@@ -194,7 +194,7 @@ Board.methods.select = {
   end,
 }
 Board.methods.exchange = {
-  description = "Sync the rex-pack worker list.",
+  description = "Sync the rexy worker list.",
   args = { data = "string" },
   run = function(b, args)
     local v = rex.json.decode(args.data)
@@ -252,7 +252,7 @@ local function header(f, w, r, i, n, rows)
     f:print(4, 4, mint("██▀▀ ▀"))
   end
   local x = w >= 47 and 16 or 2
-  f:print(x, 2, candy(" rex-pack "), mint("▸"), plum(r and " Worker " or " Workers "))
+  f:print(x, 2, candy(" rexy "), mint("▸"), plum(r and " Worker " or " Workers "))
   local sub = r and r.label or n .. (n == 1 and " worker" or " workers")
   if not r and w >= 58 then
     local needs, done = 0, 0

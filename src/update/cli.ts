@@ -1,4 +1,4 @@
-// `rex-pack update`: plan, confirm, run, and report. Works with or without REX_BLOCK.
+// `rexy update`: plan, confirm, run, and report. Works with or without REX_BLOCK.
 import { parseArgs } from "node:util";
 import type { Config, loadConfig } from "../config.ts";
 import type { ServiceCheck } from "../install.ts";
@@ -92,24 +92,24 @@ function parseUpdate(args: string[], io: UpdateIo, fail: (message: string, code?
     return fail(error instanceof Error ? error.message : "invalid arguments");
   }
   const [dryRun, yes] = [values["dry-run"] === true, values.yes === true];
-  if (values.only?.some((list) => list.split(",").some((name) => name.trim().toLowerCase() === "rex-pack"))) {
+  if (values.only?.some((list) => list.split(",").some((name) => name.trim().toLowerCase() === "rexy"))) {
     if (
       values.only.length !== 1 ||
-      values.only[0]?.trim().toLowerCase() !== "rex-pack" ||
+      values.only[0]?.trim().toLowerCase() !== "rexy" ||
       values.hosts ||
       values.force ||
       values["force-rex-restart"] ||
       values.timeout !== undefined
     )
-      return fail("rex-pack updates are local only. Use --only rex-pack alone with --yes or --dry-run.");
-    if (!yes && !dryRun) return fail("--only rex-pack requires --yes or --dry-run");
+      return fail("rexy updates are local only. Use --only rexy alone with --yes or --dry-run.");
+    if (!yes && !dryRun) return fail("--only rexy requires --yes or --dry-run");
     try {
       io.stderr.write(`${WARNING}\n`);
       const result = updateSelf(io.env ?? process.env, io.service, dryRun);
       io.stdout.write(`${values.json ? JSON.stringify(result, null, 2) : formatSelf(result)}\n`);
       return 0;
     } catch (error) {
-      return fail(error instanceof Error ? error.message : "rex-pack update failed", 1);
+      return fail(error instanceof Error ? error.message : "rexy update failed", 1);
     }
   }
   if (values.local && values.hosts !== undefined) return fail("--local and --hosts can't be used together");
@@ -121,7 +121,7 @@ function parseUpdate(args: string[], io: UpdateIo, fail: (message: string, code?
   try {
     config = io.readConfig();
   } catch {
-    return fail("invalid rex-pack config");
+    return fail("invalid rexy config");
   }
   try {
     if (values.hosts !== undefined) parseHostsFilter(values.hosts);
@@ -247,7 +247,7 @@ async function runLive({ p, io, controller, abortCode, setDisplay }: Run): Promi
 
 export async function runUpdate(args: string[], io: UpdateIo): Promise<number> {
   const fail = (message: string, code = 2): number => {
-    io.stderr.write(`rex-pack: update: ${safeText(message)}\n`);
+    io.stderr.write(`rexy: update: ${safeText(message)}\n`);
     return code;
   };
   const p = parseUpdate(args, io, fail);

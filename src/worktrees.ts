@@ -1,4 +1,4 @@
-// Worktrees rex-pack makes for workers, removed (only its own) once their changes are in the origin checkout.
+// Worktrees rexy makes for workers, removed (only its own) once their changes are in the origin checkout.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -54,18 +54,18 @@ export interface Worktree {
   originDirty?: boolean;
 }
 
-/** Where worktrees live: REX_PACK_WORKTREES_DIR, else WT_HOME, else <REX_PACK_STATE_DIR>/worktrees, else ~/.rex-pack/worktrees. */
+/** Where worktrees live: REXY_WORKTREES_DIR, else WT_HOME, else <REXY_STATE_DIR>/worktrees, else ~/.rexy/worktrees. */
 export function worktreesRoot(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
   const set = (name: string) => {
     const value = env[name]?.trim();
     return value ? resolve(expandHome(value, home)) : null;
   };
-  const state = set("REX_PACK_STATE_DIR");
+  const state = set("REXY_STATE_DIR");
   return (
-    set("REX_PACK_WORKTREES_DIR") ??
+    set("REXY_WORKTREES_DIR") ??
     set("WT_HOME") ??
     (state ? join(state, "worktrees") : null) ??
-    join(home, ".rex-pack", "worktrees")
+    join(home, ".rexy", "worktrees")
   );
 }
 
@@ -135,7 +135,7 @@ export function createWorktree(dir: string, id: string, root: string, env: NodeJ
   const base = gitIn(env, origin, "rev-parse", "HEAD");
   const parent = join(realpathSync(root), repoName);
   if (realpathSync(parent) !== parent) throw new Error(`worktree parent is a symlink: ${parent}`);
-  const [branch, path] = [`rex-pack/${id}`, join(parent, id)];
+  const [branch, path] = [`rexy/${id}`, join(parent, id)];
   const originDirty = gitIn(env, origin, "status", "--porcelain") !== "";
   gitIn(env, origin, "worktree", "add", "-q", "-b", branch, path, base);
   writeWtOrigin(path, canonicalPath(origin), env);

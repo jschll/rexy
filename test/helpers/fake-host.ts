@@ -1,6 +1,6 @@
 // Test-only host entrypoint: the real host loop (src/host/host.ts) driven by the scripted fake provider.
 // Usage: node --experimental-strip-types test/helpers/fake-host.ts --spec <abs path> [--fake <script.json>]
-// The script may also come from REX_PACK_FAKE_PROVIDER. Timing knobs come from REX_PACK_FAKE_* variables.
+// The script may also come from REXY_FAKE_PROVIDER. Timing knobs come from REXY_FAKE_* variables.
 import { readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,7 @@ function positiveEnv(name: string): number | undefined {
 }
 
 function backoffSchedule(): readonly number[] | undefined {
-  const raw = process.env.REX_PACK_FAKE_BACKOFF_MS;
+  const raw = process.env.REXY_FAKE_BACKOFF_MS;
   if (!raw) return undefined;
   const delays = raw.split(",").map((part) => Number(part.trim()));
   if (!delays.every((ms) => Number.isSafeInteger(ms) && ms >= 0)) throw new Error("invalid fake backoff schedule");
@@ -66,20 +66,20 @@ async function main(args: string[]): Promise<void> {
   if (specFlag !== "--spec" || !file || !isAbsolute(file) || (args.length !== 2 && !extra)) {
     throw new Error("usage: fake-host --spec <absolute path> [--fake <script>]");
   }
-  const scriptFile = fakeArg ?? process.env.REX_PACK_FAKE_PROVIDER;
-  if (!scriptFile) throw new Error("fake-host needs --fake <script> or REX_PACK_FAKE_PROVIDER");
+  const scriptFile = fakeArg ?? process.env.REXY_FAKE_PROVIDER;
+  if (!scriptFile) throw new Error("fake-host needs --fake <script> or REXY_FAKE_PROVIDER");
   const script = realpathSync(scriptFile);
   const spec = HostSpec.parse(JSON.parse(readFileSync(file, "utf8")));
   if (!spec.trust.folder || !spec.trust.hooks)
     throw new Error(spec.trust.reason || "worker trust has not been resolved");
   validateState(spec);
-  const openTimeoutMs = positiveEnv("REX_PACK_FAKE_OPEN_TIMEOUT_MS");
-  const steerDeadlineMs = positiveEnv("REX_PACK_FAKE_STEER_DEADLINE_MS");
-  const backoffBudgetMs = positiveEnv("REX_PACK_FAKE_BACKOFF_BUDGET_MS");
-  const quietProbeMs = positiveEnv("REX_PACK_FAKE_QUIET_PROBE_MS");
+  const openTimeoutMs = positiveEnv("REXY_FAKE_OPEN_TIMEOUT_MS");
+  const steerDeadlineMs = positiveEnv("REXY_FAKE_STEER_DEADLINE_MS");
+  const backoffBudgetMs = positiveEnv("REXY_FAKE_BACKOFF_BUDGET_MS");
+  const quietProbeMs = positiveEnv("REXY_FAKE_QUIET_PROBE_MS");
   const backoffScheduleMs = backoffSchedule();
-  const crash = process.env.REX_PACK_FAKE_CRASH_BEFORE_DISPATCH === "1";
-  for (const key of Object.keys(process.env)) if (key.startsWith("REX_PACK_")) delete process.env[key];
+  const crash = process.env.REXY_FAKE_CRASH_BEFORE_DISPATCH === "1";
+  for (const key of Object.keys(process.env)) if (key.startsWith("REXY_")) delete process.env[key];
   if (crash) crashBeforeDispatch(spec);
   await runHost(spec, (launchSpec, hooks) => fakeProvider(script, launchSpec, hooks), {
     ...(openTimeoutMs === undefined ? {} : { openTimeoutMs }),

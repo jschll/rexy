@@ -1,4 +1,4 @@
-// Rex remote runner for `rex-pack update`: runs each command in a temporary `rex -S HOST new` session
+// Rex remote runner for `rexy update`: runs each command in a temporary `rex -S HOST new` session
 // behind REMOTE_WRAPPER (host check, watchdog, framed output), then always cleans the session up.
 import {
   BOUND_STOP_OUTCOMES,
@@ -132,7 +132,7 @@ export class RexRemoteRunner extends BaseRunner {
       },
       readBoundStopResult: async (token, o) => {
         const r = await this.execAction(
-          { kind: "argv", file: "/bin/sh", args: ["-c", READ_STOP_RESULT_SCRIPT, "rex-pack-stop-result", token] },
+          { kind: "argv", file: "/bin/sh", args: ["-c", READ_STOP_RESULT_SCRIPT, "rexy-stop-result", token] },
           o,
         );
         const word = r.exitCode === 0 && !r.transportError ? r.stdout.trim().split(/\s+/)[0] : "";
@@ -184,16 +184,7 @@ export class RexRemoteRunner extends BaseRunner {
   ): Promise<ExecResult> {
     const remaining = (): number => Math.max(1, deadline - this.now());
     const secs = String(Math.max(1, Math.ceil(opts.timeoutMs / 1000)));
-    const wrapper = [
-      "/bin/sh",
-      "-c",
-      REMOTE_WRAPPER,
-      "rex-pack-update",
-      nonce,
-      secs,
-      cwd ?? "",
-      this.expectedHostId ?? "",
-    ];
+    const wrapper = ["/bin/sh", "-c", REMOTE_WRAPPER, "rexy-update", nonce, secs, cwd ?? "", this.expectedHostId ?? ""];
     const made = await this.rex(["new", label, "--keep-open", "--json", "--", ...wrapper, ...argv], {
       timeoutMs: remaining(),
       signal: opts.signal,

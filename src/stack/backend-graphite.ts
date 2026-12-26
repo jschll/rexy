@@ -28,7 +28,7 @@ type Heads = Map<string, string>;
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const GRAPHITE_REPO_FILES = [".graphite_repo_config", ".graphite_cache_persist"];
-const GIT_HINT = "use the git backend (`--backend git` on `stack init`, or `rex-pack config set stack.backend git`)";
+const GIT_HINT = "use the git backend (`--backend git` on `stack init`, or `rexy config set stack.backend git`)";
 
 /** `gt` from PATH's absolute folders only, so a relative PATH entry never picks a binary out of a worktree. */
 export function findGt(env: Env): string | null {

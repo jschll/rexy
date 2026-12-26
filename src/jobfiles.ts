@@ -1,4 +1,4 @@
-// Files rex-pack keeps in a job directory; screen.txt is staged outside the worker's writable job folder.
+// Files rexy keeps in a job directory; screen.txt is staged outside the worker's writable job folder.
 import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type Rex, raceRead } from "./rex.ts";
@@ -28,9 +28,9 @@ a line \`Model: <your exact model ID>\` (the model you are actually running on).
   covers, and if a file you need looks like it is changing under you, say so in your report.
 - Leave git state alone unless the task says otherwise: no commit, stash, reset, checkout, branch
   switch, or rebase. The requesting agent reviews and integrates your changes.`;
-  return `# rex-pack task ${job.id}
+  return `# rexy task ${job.id}
 
-You are a worker launched by another coding agent through rex-pack. Do the task below in
+You are a worker launched by another coding agent through rexy. Do the task below in
 \`${job.workdir}\`, then write your report.
 
 ## Task

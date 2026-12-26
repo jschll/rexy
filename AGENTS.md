@@ -12,13 +12,13 @@ For MCP changes, also read [docs/http-mcp.md](docs/http-mcp.md). Run the
 
 ## Workflow
 
-- When starting an interactive Codex session to run rex-pack in Rex, use `codex --no-daemon`
+- When starting an interactive Codex session to run rexy in Rex, use `codex --no-daemon`
   if `codex --help` lists it. This applies to the parent session. Leave worker arguments alone.
   In a shared session, `REX_BLOCK` and `rex whoami` can identify another pane. If you can't
   verify the caller, ask which session and pane to use before launching workers.
-- Create or enter worktrees with `rex-pack wt <name>` (or the MCP `wt` tool); they live in
-  `~/.rex-pack/worktrees/<repo>/<name>` beside worker worktrees (`launch --worktree`). Clean up with
-  `rex-pack wt cleanup <name>` (or `--merged`). Don't create them by hand with `git worktree add`.
+- Create or enter worktrees with `rexy wt <name>` (or the MCP `wt` tool); they live in
+  `~/.rexy/worktrees/<repo>/<name>` beside worker worktrees (`launch --worktree`). Clean up with
+  `rexy wt cleanup <name>` (or `--merged`). Don't create them by hand with `git worktree add`.
 - Run `git push` as its own standalone command (never chained with `&&`, `;`, or `cd ... &&`) so
   prefix-based permission allowlists match it.
 - Use `.agent-artifacts/<branch-or-task>/` at the repo root as a git-ignored scratchpad for notes,
@@ -33,10 +33,10 @@ For MCP changes, also read [docs/http-mcp.md](docs/http-mcp.md). Run the
 
 Follow
 [the custom block setup](README.md#native-worker-board-experimental) on the Rex
-server host. Run `rex-pack config set layout consolidated` to install the bundled Lua
+server host. Run `rexy config set layout consolidated` to install the bundled Lua
 plugin and reload Rex configuration on a compatible server. Verify `nativeBoard: true`
-with `rex-pack doctor --json` and the saved layout with `rex-pack config`.
-Use `rex-pack config set layout panes` to switch back and `rex-pack config unset layout` before a downgrade. If support is missing,
+with `rexy doctor --json` and the saved layout with `rexy config`.
+Use `rexy config set layout panes` to switch back and `rexy config unset layout` before a downgrade. If support is missing,
 report the pane fallback and leave the server running.
 
 ## Rex compatibility
@@ -66,12 +66,12 @@ If a task came from a ticket (Notion, Linear, GitHub Issues), keep it current:
 
 - Follow [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md): short emoji-marked
   bullets, no file-by-file lists.
-- Before opening a PR, suggest running `REX_PACK_LIVE=1 npm run test:live` (with flags matching the
+- Before opening a PR, suggest running `REXY_LIVE=1 npm run test:live` (with flags matching the
   change) rather than running it unprompted, and note in the PR whether live verification was run or
   not.
 
 ## Maintenance
 
 For dependency reviews and Rex release checks, follow the
-[rex-pack maintenance skill](.agents/skills/rex-pack-maintenance/SKILL.md).
+[rexy maintenance skill](.agents/skills/rexy-maintenance/SKILL.md).
 Agents without skill discovery can read that file directly.

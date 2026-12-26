@@ -1,4 +1,4 @@
-// `rex-pack stack diff` and `stack open` end to end: the built CLI in a scratch repo with a two-step stack, the
+// `rexy stack diff` and `stack open` end to end: the built CLI in a scratch repo with a two-step stack, the
 // stateful fake `rex` CLI on PATH, and a fake `rexdiff` that records the argv and folder it ran with.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";

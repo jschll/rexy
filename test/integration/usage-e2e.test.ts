@@ -1,4 +1,4 @@
-// The built `rex-pack usage` end to end: `node dist/cli.js usage` as a child process against fake
+// The built `rexy usage` end to end: `node dist/cli.js usage` as a child process against fake
 // provider CLIs on PATH. Claude runs through the real Agent SDK against the fake `claude` CLI, Codex
 // through the fake JSON-RPC app-server, and agy, Muse, and Grok through one-shot shell fakes.
 import assert from "node:assert/strict";
@@ -67,7 +67,7 @@ type Run = { code: number | null; stdout: string; stderr: string; ms: number };
 type Sandbox = { dir: string; bin: string; env: NodeJS.ProcessEnv; setWorkers: (workers: object) => void };
 
 function sandbox(t: TestContext, workers: object = {}): Sandbox {
-  const dir = tempDir(t, "rex-pack-usage-e2e-");
+  const dir = tempDir(t, "rexy-usage-e2e-");
   const [bin, home] = [join(dir, "bin"), join(dir, "home")];
   mkdirSync(bin);
   mkdirSync(home);
@@ -78,8 +78,8 @@ function sandbox(t: TestContext, workers: object = {}): Sandbox {
     PATH: `${bin}:/usr/bin:/bin`,
     HOME: home,
     TMPDIR: process.env.TMPDIR,
-    REX_PACK_CONFIG: config,
-    REX_PACK_SECRET_PROBE: SECRET,
+    REXY_CONFIG: config,
+    REXY_SECRET_PROBE: SECRET,
     LANG: "en_US.UTF-8",
     TERM: "xterm-256color",
   };
@@ -291,7 +291,7 @@ test("secrets in provider output, labels, worker names, and models never reach s
   const bad = await run(sb, [`sk-${"x".repeat(24)}`, "--json"]);
   assert.equal(bad.code, 2);
   assert.equal(bad.stdout, "");
-  assert.equal(bad.stderr, "rex-pack: usage: unknown worker\n");
+  assert.equal(bad.stderr, "rexy: usage: unknown worker\n");
 });
 
 test("workers sharing an account are probed once and grouped; custom args stay separate", async (t) => {
@@ -407,7 +407,7 @@ test("charts never overflow the terminal width, with UTF-8, --ascii, and --no-co
 });
 
 const AGY_FIXTURE = () => JSON.parse(readFileSync(join(FIXTURES, "agy-usage.json"), "utf8"));
-const TRIPWIRE = "agy answered /usage with a model turn, so rex-pack ignored it.";
+const TRIPWIRE = "agy answered /usage with a model turn, so rexy ignored it.";
 
 /** An agy fake whose `--version` runs `version` and whose `-p /usage` logs its argv to a marker first. */
 function agyFake(sb: Sandbox, version: string, usage: string): string {
@@ -811,7 +811,7 @@ function readEnv(path: string): Record<string, string> {
   return Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
 }
 
-test("REX_PACK_* never reaches a usage child, and config-dir variables are forwarded or unset", async (t) => {
+test("REXY_* never reaches a usage child, and config-dir variables are forwarded or unset", async (t) => {
   for (const configured of [true, false]) {
     const label = configured ? "configured" : "unset";
     const sb = sandbox(t);
@@ -827,7 +827,7 @@ test("REX_PACK_* never reaches a usage child, and config-dir variables are forwa
     const grokEnv = join(sb.dir, "grok.env");
     script(sb.bin, "grok", `env > ${quote(grokEnv)}\necho "grok usage can't show your plan's usage here yet."\nexit 1`);
     const [claudeDir, grokDir] = [join(sb.dir, "claude-config"), join(sb.dir, "grok-home")];
-    const env: NodeJS.ProcessEnv = { REX_PACK_FIXTURE: "1", REX_PACK_MCP_TOKEN: SECRET };
+    const env: NodeJS.ProcessEnv = { REXY_FIXTURE: "1", REXY_MCP_TOKEN: SECRET };
     if (configured) Object.assign(env, { CLAUDE_CONFIG_DIR: claudeDir, GROK_HOME: grokDir });
     else delete sb.env.CODEX_HOME;
     const result = await run(sb, ["claude", "codex", "grok", "--json"], env);
@@ -839,7 +839,7 @@ test("REX_PACK_* never reaches a usage child, and config-dir variables are forwa
     const [launch] = claude.launches();
     assert.ok(launch, `${label}: claude launched`);
     assert.deepEqual(
-      launch.env.filter((k) => k.startsWith("REX_PACK_")),
+      launch.env.filter((k) => k.startsWith("REXY_")),
       [],
       label,
     );
@@ -850,7 +850,7 @@ test("REX_PACK_* never reaches a usage child, and config-dir variables are forwa
     ] as const) {
       const seen = readEnv(path);
       assert.deepEqual(
-        Object.keys(seen).filter((k) => k.startsWith("REX_PACK_")),
+        Object.keys(seen).filter((k) => k.startsWith("REXY_")),
         [],
         `${label} ${name}`,
       );

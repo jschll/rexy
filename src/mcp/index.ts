@@ -1,7 +1,7 @@
-// `rex-pack mcp` over stdio: stdout carries only the protocol; everything else goes to stderr.
+// `rexy mcp` over stdio: stdout carries only the protocol; everything else goes to stderr.
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { McpDeps } from "./context.ts";
-import { createRexPackMcpServer, runUntilSignal } from "./server.ts";
+import { createRexyMcpServer, runUntilSignal } from "./server.ts";
 
 export { isLoopbackHost } from "./auth.ts";
 export {
@@ -13,12 +13,12 @@ export {
   runMcpHttpServer,
   startMcpHttpServer,
 } from "./http.ts";
-export { createRexPackMcpServer, INSTRUCTIONS, type RexPackMcpServer, SKILL_URI } from "./server.ts";
+export { createRexyMcpServer, INSTRUCTIONS, type RexyMcpServer, SKILL_URI } from "./server.ts";
 export { TOOL_NAMES } from "./tools.ts";
 
 /** INVARIANT: the signal handlers outlive stdin EOF, so a client's follow-up SIGTERM can't kill a split mid-lock. */
 export async function runMcpServer(deps: McpDeps = {}): Promise<number> {
-  const { server, abortAll, drain } = await createRexPackMcpServer(deps);
+  const { server, abortAll, drain } = await createRexyMcpServer(deps);
   const done = runUntilSignal(
     async () => {
       process.stdout.on("error", () => undefined);

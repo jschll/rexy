@@ -13,7 +13,7 @@ import {
 } from "../rex.ts";
 import * as auth from "./auth.ts";
 import { type HttpCallerOptions, type McpDeps, resolveHttpDefaultDir } from "./context.ts";
-import { createRexPackHttpMcpServer, type RexPackMcpServer, runUntilSignal } from "./server.ts";
+import { createRexyHttpMcpServer, type RexyMcpServer, runUntilSignal } from "./server.ts";
 
 export { HttpConfigError, isLoopbackHost } from "./auth.ts";
 
@@ -22,7 +22,7 @@ export interface McpHttpOptions {
   port?: number;
   path?: string;
   defaultDir?: string;
-  /** Wins over REX_PACK_MCP_TOKEN and REX_PACK_MCP_TOKEN_FILE. */
+  /** Wins over REXY_MCP_TOKEN and REXY_MCP_TOKEN_FILE. */
   tokenFile?: string;
   maxSessions?: number;
   idleTtlMs?: number;
@@ -40,7 +40,7 @@ export interface McpHttpDeps extends McpDeps {
 
 export interface HttpSession {
   id: string;
-  mcp: RexPackMcpServer;
+  mcp: RexyMcpServer;
   transport: StreamableHTTPServerTransport;
   rexState: HttpRexSessionState;
   lastSeen: number;
@@ -147,15 +147,15 @@ function startupConfig(opts: McpHttpOptions, deps: McpHttpDeps) {
   const token = auth.loadBearerToken({ ...opts, env });
   if (token === null) {
     throw new auth.HttpConfigError(
-      `refusing to listen on ${host} without a bearer token; set REX_PACK_MCP_TOKEN or REX_PACK_MCP_TOKEN_FILE, or pass --token-file`,
+      `refusing to listen on ${host} without a bearer token; set REXY_MCP_TOKEN or REXY_MCP_TOKEN_FILE, or pass --token-file`,
     );
   }
   let config: Config | undefined;
-  if (opts.defaultDir === undefined && !env.REX_PACK_MCP_DEFAULT_DIR?.trim()) {
+  if (opts.defaultDir === undefined && !env.REXY_MCP_DEFAULT_DIR?.trim()) {
     try {
       config = (deps.loadConfig ?? (() => defaultLoadConfig()))();
     } catch {
-      throw new auth.HttpConfigError("invalid rex-pack config: run `rex-pack config` in a terminal to see why");
+      throw new auth.HttpConfigError("invalid rexy config: run `rexy config` in a terminal to see why");
     }
   }
   try {
@@ -226,7 +226,7 @@ async function initialize(req: IncomingMessage, res: ServerResponse, sv: Served)
     pending = false;
   };
   const opts = { mcpSessionId: id, defaultDir: sv.defaultDir, rexState, inspectSession: sv.inspectSession };
-  const mcp = createRexPackHttpMcpServer(opts, sv.deps);
+  const mcp = createRexyHttpMcpServer(opts, sv.deps);
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: () => id,
     enableJsonResponse: false,
@@ -349,6 +349,6 @@ export async function startMcpHttpServer(opts: McpHttpOptions = {}, deps: McpHtt
 export async function runMcpHttpServer(opts: McpHttpOptions = {}, deps: McpHttpDeps = {}): Promise<number> {
   const http = await startMcpHttpServer(opts, deps);
   const mode = `auth: on, default_dir: ${http.defaultDir}`;
-  (deps.stderr ?? process.stderr).write(`rex-pack mcp: listening on ${http.url} (${mode})\n`);
+  (deps.stderr ?? process.stderr).write(`rexy mcp: listening on ${http.url} (${mode})\n`);
   return await runUntilSignal(http.close);
 }

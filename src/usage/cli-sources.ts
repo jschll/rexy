@@ -6,7 +6,7 @@ const { asRecord, capLabel, makeWindowFromFraction, parseReset, safeLabel, unkno
 type Overrides = Record<string, string | null>;
 
 async function runReadOnly(command: string, args: string[], ctx: T.SourceContext, set: Overrides = {}) {
-  const env = Object.fromEntries(Object.entries(ctx.env).filter(([key]) => !key.startsWith("REX_PACK_")));
+  const env = Object.fromEntries(Object.entries(ctx.env).filter(([key]) => !key.startsWith("REXY_")));
   for (const [key, value] of Object.entries(set)) {
     if (value === null) delete env[key];
     else env[key] = value;
@@ -99,7 +99,7 @@ export const agyUsage: T.UsageSource = async (account, ctx) => {
   const command = asRecord(parsed.command);
   // SAFETY: a reply that spent a turn or tokens is a model answer, not the /usage command's data.
   if (parsed.num_turns !== 0 || asRecord(parsed.usage)?.total_tokens !== 0 || command?.name !== "usage") {
-    return fail("agy answered /usage with a model turn, so rex-pack ignored it.");
+    return fail("agy answered /usage with a model turn, so rexy ignored it.");
   }
   const groups = asRecord(command.data)?.groups;
   const list = Array.isArray(groups) ? agyWindows(groups) : new WindowList();

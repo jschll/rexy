@@ -89,7 +89,7 @@ export function classifyCodexError(error: unknown): Failure {
   const failure = (kind: Class, retryable = false) => fail(kind, message, failureCode, retryable);
   // No reply in time: Codex may still have acted on the request, so retrying could repeat it.
   if (error instanceof RpcTimeoutError) {
-    return { ...failure("transport"), message: `${message}. The outcome is unknown, so rex-pack will not retry it.` };
+    return { ...failure("transport"), message: `${message}. The outcome is unknown, so rexy will not retry it.` };
   }
   if (error instanceof RpcTransportError) return failure("transport", true);
   if (payload?.code === "ENOENT") return { ...failure("not_installed"), code: "ENOENT" };

@@ -1,4 +1,4 @@
-// Shared contracts for `rex-pack update`: Zod-first probe, plan, and report schemas plus pure helpers.
+// Shared contracts for `rexy update`: Zod-first probe, plan, and report schemas plus pure helpers.
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { redactSecrets } from "../secrets.ts";

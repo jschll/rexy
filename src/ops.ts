@@ -454,7 +454,7 @@ export async function resumeJob(ctx: Ctx, id: string, opts: ResumeJobOptions = {
   };
 }
 
-/** Close panes and remove worktrees rex-pack made (with `done`, close settled panes and keep worktrees). */
+/** Close panes and remove worktrees rexy made (with `done`, close settled panes and keep worktrees). */
 export async function cleanupJobs(
   ctx: Ctx,
   opts: { jobs?: string[]; done?: boolean; force?: boolean } = {},

@@ -1,4 +1,4 @@
-// The rex-pack MCP tools: strict input schemas, handlers calling the same src/ops.ts code as the CLI.
+// The rexy MCP tools: strict input schemas, handlers calling the same src/ops.ts code as the CLI.
 import { readFileSync } from "node:fs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
@@ -23,8 +23,8 @@ import { runWtTool, wtInput } from "./wt-tool.ts";
 
 type ToolExtra = RequestHandlerExtra<ServerRequest, ServerNotification>;
 const PROGRESS_INTERVAL_MS = 15_000;
-const DEFAULT_SKILL_URI = "skill://rex-pack/SKILL.md";
-const DEFAULT_SKILL_FILE = new URL("../../skills/rex-pack/SKILL.md", import.meta.url);
+const DEFAULT_SKILL_URI = "skill://rexy/SKILL.md";
+const DEFAULT_SKILL_FILE = new URL("../../skills/rexy/SKILL.md", import.meta.url);
 const DEFAULT_WAIT = "540s";
 const STDIO_DIR_BASE = "relative to the client's first root, else the server's folder";
 
@@ -374,7 +374,7 @@ const TOOLS: readonly ToolDef[] = [
     name: "cleanup",
     title: "Clean up jobs",
     description:
-      "Close panes and remove the worktrees rex-pack made once their changes are in your checkout (default: this pane's jobs). done: close settled panes and keep worktrees.",
+      "Close panes and remove the worktrees rexy made once their changes are in your checkout (default: this pane's jobs). done: close settled panes and keep worktrees.",
     input: (s) =>
       strict({
         jobs: JobIds.optional(),
@@ -530,9 +530,9 @@ const TOOLS: readonly ToolDef[] = [
   }),
   defineTool({
     name: "help",
-    title: "rex-pack guide",
+    title: "rexy guide",
     description:
-      "Read the rex-pack skill guide (how to delegate tasks, pick workers and models, handle approvals, and use playbooks). Use this if your client cannot read MCP resources.",
+      "Read the rexy skill guide (how to delegate tasks, pick workers and models, handle approvals, and use playbooks). Use this if your client cannot read MCP resources.",
     input: () => strict({}),
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     run: (_v, c) => {

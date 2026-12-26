@@ -1,15 +1,15 @@
 ---
-name: rex-pack
-description: Delegate a bounded task to another coding agent (Claude Code, Codex, OpenCode, Antigravity agy for Google Neon and other Gemini models, Pi with any model including local ones, and other agents Rex supports) running in its own Rex pane on that CLI's existing sign-in, and bring its complete report back into this conversation. Use when the user asks for a subagent or worker from another agent or model, or to run tasks in parallel across agents, from a known Rex parent pane or in a named Rex session. Also use when the user starts a request with "rex pack" or asks to save, show, change, or remove a playbook (a saved way to run the pack).
+name: rexy
+description: Delegate a bounded task to another coding agent (Claude Code, Codex, OpenCode, Antigravity agy for Google Neon and other Gemini models, Pi with any model including local ones, and other agents Rex supports) running in its own Rex pane on that CLI's existing sign-in, and bring its complete report back into this conversation. Use when the user asks for a subagent or worker from another agent or model, or to run tasks in parallel across agents, from a known Rex parent pane or in a named Rex session. Also use when the user starts a request with "rexy" or asks to save, show, change, or remove a playbook (a saved way to run the pack).
 ---
 
-# Delegate to rex-pack workers
+# Delegate to rexy workers
 
-`rex-pack` opens a worker agent in a Rex pane beside yours, sends it a written brief, waits on the
+`rexy` opens a worker agent in a Rex pane beside yours, sends it a written brief, waits on the
 worker's own reported status, and returns the report file the worker writes. You interpret the
-user's request and synthesize the results; rex-pack only runs jobs.
+user's request and synthesize the results; rexy only runs jobs.
 
-**MCP tools.** If `rex-pack` MCP tools (`mcp__rex-pack__*`) are available in this session, prefer
+**MCP tools.** If `rexy` MCP tools (`mcp__rexy__*`) are available in this session, prefer
 them over shelling out. They run the same code and safety rules, avoid shell quoting and sandbox
 limits, and send a progress notification every 15 seconds during `wait`, `run`, and `resume` when
 the client asks for progress. That keeps a long call alive past a shorter request timeout only if
@@ -24,20 +24,20 @@ the client resets its timer on progress and allows enough total time. Each tool 
 > It uses [Rex custom blocks](https://www.superlogical.com/rex/changelog#server-1.1.0-preview.2)
 > and changes the host’s Lua configuration.
 
-On the Rex session host, run `rex-pack config set layout consolidated`
+On the Rex session host, run `rexy config set layout consolidated`
 or use the stdio MCP `config` tool with
 `{"action":"set","key":"layout","value":"consolidated"}`. On supported servers this
 installs the bundled plugin and reloads Rex configuration. Verify `config.layout`
-with `rex-pack config` and `nativeBoard: true` with `rex-pack doctor --json`.
+with `rexy config` and `nativeBoard: true` with `rexy doctor --json`.
 If support is missing, explain the pane fallback. Preserve local plugin edits.
-New structured launches share a board on the right. Use `rex-pack ls` to refresh
+New structured launches share a board on the right. Use `rexy ls` to refresh
 active jobs before reporting completion. Explicit CLI `--session` launches have
-separate ownership. For those jobs filter `rex-pack ls --all` by the returned job IDs.
+separate ownership. For those jobs filter `rexy ls --all` by the returned job IDs.
 Give each worker a short task label (CLI -l or MCP label), e.g. “Audit layout”.
 When a task requires user input, prefer a single structured question with distinct
 choices. A possible question is ordinary text. Reply with send, never approve it.
-Switch back with `rex-pack config set layout panes`. Before downgrading, remove the
-setting with `rex-pack config unset layout`.
+Switch back with `rexy config set layout panes`. Before downgrading, remove the
+setting with `rexy config unset layout`.
 
 ## Worker placement for all playbooks
 
@@ -77,7 +77,7 @@ identifiers internal. Never ask the user for IDs or present a pane picker.
    worker blocks with `rex -s "$session" block inspect "$worker" --json` and verify with
    `rex session inspect "$session" --json` that workers stack on the right in the parent's
    window by default. With `layout: consolidated`, a structured worker can instead have
-   `placement: detached` in the target session with the rex-pack Workers console in the
+   `placement: detached` in the target session with the rexy Workers console in the
    parent window. Press o to show or hide a worker. Without the native block, workers open in ordinary panes.
    Stop on mismatch. Only open a tab or separate session when requested.
 
@@ -86,16 +86,16 @@ an on-demand Rex session, and replies carry its `session_id` and `session_label`
 `ls`, `cleanup`, and `recover` take an optional `session` (Rex session ID or label) to target an
 existing session, and `dir` resolves against the server's configured default folder, not yours.
 Pass `dir` when the job belongs in another folder; it defaults to the client's root or the
-server's working folder. `doctor` and `update` are CLI-only. With no `rex-pack` tools (outside Rex, or not
+server's working folder. `doctor` and `update` are CLI-only. With no `rexy` tools (outside Rex, or not
 configured), use the CLI as below.
 
 ```sh
-RP=$(command -v rex-pack)
+RP=$(command -v rexy)
 { [ -n "$RP" ] && "$RP" --help >/dev/null 2>&1; } || RP=$(realpath "<this skill's folder>/../../dist/cli.js")
 $RP workers
 ```
 
-`RP` is always one path, so this works in zsh as well as bash. The `rex-pack` on `PATH` is used
+`RP` is always one path, so this works in zsh as well as bash. The `rexy` on `PATH` is used
 only if it runs (a version-manager shim for another Node version won't), and `realpath` resolves a
 symlinked skill folder so the fallback lands in the repo's `dist/`.
 
@@ -143,13 +143,13 @@ what could not be read, never guess.
 - Codex passes along any service tier its CLI and API accept (such as `priority`, its alias
   `fast`, `flex`, or `ultrafast` where offered). Claude accepts `fast` only (fast mode). `agy`,
   `grok`, `opencode`, `pi`, and `muse` have no speed option and fail with an error.
-- In structured (host) mode, rex-pack checks that the provider applied the requested speed
+- In structured (host) mode, rexy checks that the provider applied the requested speed
   before sending the prompt, and fails rather than silently downgrading. The report and `status`
   show the provider-reported `Speed: …` line next to `Model:` and `Effort:`. Mention it if it
   differs from what the user asked for. Codex reports the thread-level applied `serviceTier` (the
   thread setting when the turn started), not a per-request serving tier; `Effort` stays the
   resolved request.
-- In pane mode there is no provider-side check. rex-pack maps the CLI flag (`-c
+- In pane mode there is no provider-side check. rexy maps the CLI flag (`-c
   service_tier="..."` for Codex, `--settings '{"fastMode":true}'` for Claude) and records
   `requested_speed`.
 - Workers use their agent's automatic approval mode by default where supported. Set
@@ -160,7 +160,7 @@ what could not be read, never guess.
   brief and ask the worker to use native `cua_repl`. The worker pane shows any app-access
   request. ChatGPT displays the menu indicator on the Mac running the worker.
 - Grok and Pi never ask before acting, so they refuse `approvals: ask` and act with the
-  user's full permissions. OpenCode follows its own permission rules, not rex-pack's gate, so it
+  user's full permissions. OpenCode follows its own permission rules, not rexy's gate, so it
   also refuses `approvals: ask`. `agy` over ACP can't take `approvals: ask` because agy's own
   allow rules and `toolPermission` settings take precedence over ACP's `default` mode, so ask
   runs `agy` on its pane transport (and is refused if `agy.transport` is pinned to `structured`). Muse asks only about actions its sandbox
@@ -196,7 +196,7 @@ Pi workers have no approval prompts and act with the user's full permissions.
 A playbook is the user's saved way to run the pack: a Markdown file whose body is instructions for
 you, with optional roles that each name a worker and its model, effort, or speed. A playbook that
 applies counts as if the user had typed its body at the top of the request. If your brief says you
-are a worker launched through rex-pack, ignore playbooks entirely.
+are a worker launched through rexy, ignore playbooks entirely.
 
 **The current request wins** over both the body and the role settings. "No worktrees" means omit
 `--worktree` even if the body asks for worktrees. If the request says not to use a playbook, none
@@ -213,9 +213,9 @@ project playbook that should apply here may show `here: false`.
 
 **Which one applies.** Only entries with `here: true` count; the rest belong to other repositories.
 Match names ignoring case.
-1. **The user names one.** The request starts with `rex pack NAME:` or `rex-pack NAME:` (a colon
+1. **The user names one.** The request starts with `rexy NAME:` (a colon
    right after NAME), or says "the NAME playbook" or "playbook NAME". With the colon, NAME must
-   exist. Without it (`rex pack NAME ...`), NAME counts only if it is a listed name; otherwise it
+   exist. Without it (`rexy NAME ...`), NAME counts only if it is a listed name; otherwise it
    is just part of the request and `default` applies. A word that merely appears in a sentence
    ("orchestrate as follows", "review this") names nothing.
 2. **Otherwise `default` always applies.**
@@ -285,14 +285,14 @@ with a symbol.
 ## Workflow
 
 1. **Pick where workers run.** (Before a big parallel run, glance at `$RP usage` for headroom.) There are two choices:
-   - **Join you (the default).** Run rex-pack from the folder you are working in and omit `-d`,
+   - **Join you (the default).** Run rexy from the folder you are working in and omit `-d`,
      even when that folder is your own worktree. Workers then see your uncommitted changes. Give
      each worker its own files in its task so edits don't collide; read-only work (review,
      research) always shares safely. Workers there leave git state alone; you review, integrate,
      and commit.
    - **A separate copy: `--worktree`.** Use it when the user asks for separate worktrees, or when
      two tasks must edit the same files (unless the request says no worktrees; then split the
-     files or run those tasks one after another). rex-pack makes a worktree on branch `rex-pack/<job>` from
+     files or run those tasks one after another). rexy makes a worktree on branch `rexy/<job>` from
      your checkout's current commit, trusts it, and the worker commits there. Uncommitted changes
      are not in it (launch's `detail` warns); commit first if the worker needs them.
      Launch and run keep your current subfolder (or the one you select with `-d`, MCP `dir`).
@@ -300,10 +300,10 @@ with a symbol.
      and build commands. If that folder is missing at the base commit or crosses a symlink, the
      worker starts at the worktree root. Check the job's `workdir` for the actual folder.
 
-   Never make a worker's worktree yourself with `git worktree` and point `-d` at it: rex-pack can
+   Never make a worker's worktree yourself with `git worktree` and point `-d` at it: rexy can
    clean up only what it made, and some workers refuse a folder they weren't told to trust.
 2. **Write a self-contained task.** The worker knows nothing of this conversation: state the goal,
-   files it owns, constraints, and what "done" means. rex-pack wraps it in a brief that requires a
+   files it owns, constraints, and what "done" means. rexy wraps it in a brief that requires a
    full report file and tells the worker it may share the folder.
 3. **Launch.** Use `--trust` only for a directory you made for the task or the user's own project.
    Workers that join you in a worktree of a repository their CLI already trusts need no `--trust`.
@@ -329,7 +329,7 @@ with a symbol.
    **Stalled pane workers.** `$RP wait JOB... --stall-after 2m` (MCP `stall_after: "2m"`) also
    returns early, with exit 13 (`outcome: "stalled"`), when a running pane worker (pi, agy in pane
    mode) shows no meaningful screen change for that long. Spinners and elapsed timers don't count
-   as activity. The job has `stalled: true` but stays `running`: rex-pack never cancels or closes
+   as activity. The job has `stalled: true` but stays `running`: rexy never cancels or closes
    it, even with `--close`. Its screen is saved to `screen.txt` in the job folder. Look at that or
    the pane, then `wait` again, ask the user to nudge it in the pane, or `cancel` it. If the step is
    legitimately quiet, wait again without `--stall-after` or with a longer one. `$RP status JOB` shows
@@ -351,7 +351,7 @@ with a symbol.
    unless they override it. `unset` restores the default. `$RP cleanup --done` closes settled panes
    in bulk and keeps their worktrees.
 6. **Clean up** once you've combined the results: `$RP cleanup` closes this pane's workers and
-   removes each worktree and branch rex-pack made, but only when every file the worker changed
+   removes each worktree and branch rexy made, but only when every file the worker changed
    matches your checkout (merged, cherry-picked, squashed, or copied all count). Anything not yet
    combined is kept, with the reason; tell the user, and use `--force` only if they say to throw
    that work away. For a follow-up instead, `$RP send JOB "…"` then `wait`. `$RP cancel JOB`
@@ -387,9 +387,9 @@ minutes. It never resumes a cancelled job and never repeats input that may alrea
 - `$RP resume JOB [--timeout 540s]` resumes one interrupted job by hand, then waits like `wait`.
   It doesn't count toward the auto-resume cap. If it can't resume, it prints `resumed: false` and
   the `reason`.
-- `$RP recover` resumes this parent's interrupted workers (same pane, or same `REX_PACK_PARENT_ID`
+- `$RP recover` resumes this parent's interrupted workers (same pane, or same `REXY_PARENT_ID`
   or `REX_SESSION`) and prints what happened to each. Use it after your own session restarts.
-- `held_for_inspection: true` means rex-pack couldn't tell what the worker did (an approval or
+- `held_for_inspection: true` means rexy couldn't tell what the worker did (an approval or
   `send` that may or may not have reached it, a pane that closed ambiguously, a provider that
   wouldn't confirm exit). Its pane stays open and nothing replays or closes it by itself. Show the
   user the job's `detail` and pane, and let them decide.
@@ -425,7 +425,7 @@ exit 11, instead of waiting); "don't restart it if it crashes" means
   `--persist` (`session` or `always`) works only when the pending request advertises that scope
   in its `persist` list (such as Codex Computer Use app access) and the user explicitly asks for
   it.
-  Some Codex denials carry no reason text. If rex-pack says `answer it in the worker pane`,
+  Some Codex denials carry no reason text. If rexy says `answer it in the worker pane`,
   ask the user to use the pane controls. For an approval, enter `y` to approve once, `s` (this
   session) or `a` (always) when offered, or `n` to decline.
   For a question, type the answer and press Enter. For multiple questions, answer each in order.
@@ -454,13 +454,13 @@ exit 11, instead of waiting); "don't restart it if it crashes" means
 ## Worktrees
 
 `$RP wt` manages git worktrees for the repo you are in, for people and workers alike. Every
-worktree lives in `~/.rex-pack/worktrees/<repo>/<name>` (`launch --worktree` uses `<job-id>` as
+worktree lives in `~/.rexy/worktrees/<repo>/<name>` (`launch --worktree` uses `<job-id>` as
 the name), so `wt list` also shows worker worktrees.
 
 - `$RP wt NAME [--from REF]` enters the worktree for branch `NAME`, creating it and the branch
   (from `REF` or `HEAD`) when missing. `feat/foo` lives in `feat--foo`. It prints the folder.
 - `$RP wt list --json` shows each worktree's branch, dirty state, pull request (through `gh`), and
-  rex-pack jobs.
+  rexy jobs.
 - `$RP wt cleanup NAME` removes the worktree and its branch, but refuses with uncommitted changes,
   unmerged commits, or an active job. `--force` discards that work; use it only when the user says so.
 - `$RP wt cleanup --merged [--dry-run]` removes every clean worktree whose pull request merged.
@@ -473,7 +473,7 @@ The MCP `wt` tool takes `action` (`list`, `create`, `cleanup`, `cleanup_merged`)
 
 When the user wants a change split into dependent pull requests, you (the orchestrator, in one
 pane) own the stack with `$RP stack` (MCP: `stack`). Each step is one branch in its own worktree
-under `~/.rex-pack/worktrees/<repo>/`; workers are short-lived panes that build one step each.
+under `~/.rexy/worktrees/<repo>/`; workers are short-lived panes that build one step each.
 Nothing here checks out or moves the user's local base branch.
 
 1. `$RP stack init NAME` (optionally `--base BRANCH`, `--backend git|graphite|auto`) starts a
@@ -516,9 +516,9 @@ snake_case fields (`no_pr`, `dry_run`, `no_restack`, `delete_empty_stack`, `no_p
 false` for `--no-fetch`). Each action rejects fields it does not take. Over HTTP MCP, `diff` and
 `open` also take `session` to open the pane in another Rex session.
 
-## Clean up rex-pack
+## Clean up rexy
 
-When the user asks to clean up rex-pack (old jobs, its state folder, disk space), not a single
+When the user asks to clean up rexy (old jobs, its state folder, disk space), not a single
 job's worktree:
 
 1. Run `$RP prune --dry-run` (default `--older-than 30d`; pass another age if the user names one).
@@ -530,16 +530,16 @@ job's worktree:
 Prune never removes running or blocked jobs, open panes, or worktrees `cleanup` kept. If `launch`
 prints that the state is large, mention it to the user; don't prune on your own.
 
-Job files live in `~/.local/state/rex-pack/jobs/<id>/` (`brief.md`, `result.md`, `screen.txt`,
+Job files live in `~/.local/state/rexy/jobs/<id>/` (`brief.md`, `result.md`, `screen.txt`,
 `launch.log`); metadata is in `jobs.sqlite` beside them. Settings are in
-`~/.config/rex-pack/config.json` (`$RP config` shows it). Playbooks are in `~/.config/rex-pack/playbooks/`.
+`~/.config/rexy/config.json` (`$RP config` shows it). Playbooks are in `~/.config/rexy/playbooks/`.
 
-## Update rex-pack itself
+## Update rexy itself
 
-For rex-pack itself, run `$RP doctor` and `$RP update --only rex-pack --dry-run --json`.
+For rexy itself, run `$RP doctor` and `$RP update --only rexy --dry-run --json`.
 This target runs alone on the local machine. Let active workers finish before replacing files.
 After the user approves the plan, run
-`$RP update --only rex-pack --yes --json`. Report any path conflicts and restart instructions.
+`$RP update --only rexy --yes --json`. Report any path conflicts and restart instructions.
 Use `$RP install-skill` to link the bundled skill. Leave existing skills in place.
 
 ## Update the agent CLIs
@@ -547,7 +547,7 @@ Use `$RP install-skill` to link the bundled skill. Leave existing skills in plac
 When the user asks to update the agent CLIs or Rex Server (here or across their Rex hosts), use
 `$RP update`. It works without `REX_BLOCK`. It updates `claude`, `codex`, `agy`, `pi`, `grok`,
 `muse`, and Rex Server through each one's own install method, never uses `sudo`, never installs a
-missing CLI, and skips anything a running worker or rex-pack job is using.
+missing CLI, and skips anything a running worker or rexy job is using.
 
 1. Run `$RP update --dry-run --json` (add `--local` for this machine only, `--hosts a,b`, or
    `--only claude,codex`). Show the user what is planned and what is skipped and why.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Live verification against the real Rex Server and signed-in CLIs on this machine.
-// Run: REX_PACK_LIVE=1 npm run test:live -- [--http-mcp] [--update-dry-run] [--workers claude,codex]
+// Run: REXY_LIVE=1 npm run test:live -- [--http-mcp] [--update-dry-run] [--workers claude,codex]
 // Works only inside a fresh mkdtemp folder and writes one receipt under .agent-artifacts/.
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -18,13 +18,13 @@ import { UsageReportSchema } from "../src/usage/types.ts";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const CLI = join(REPO, "dist", "cli.js");
-const SKILL = join(REPO, "skills", "rex-pack", "SKILL.md");
+const SKILL = join(REPO, "skills", "rexy", "SKILL.md");
 const TASK = "Include LIVE_OK in your report and do nothing else.";
 
-if (process.env.REX_PACK_LIVE !== "1") {
+if (process.env.REXY_LIVE !== "1") {
   console.log(`verify-live: skipped. This suite drives real Rex panes and signed-in CLIs, so it never runs by default.
 Run it on a machine with Rex and signed-in workers:
-  REX_PACK_LIVE=1 npm run test:live -- --http-mcp --update-dry-run [--workers claude,codex]
+  REXY_LIVE=1 npm run test:live -- --http-mcp --update-dry-run [--workers claude,codex]
 See docs/live-verification.md.`);
   process.exit(0);
 }
@@ -50,10 +50,10 @@ const checks: Check[] = [];
 let rex: DoctorReport | null = null;
 let delivery: string | undefined;
 const workerRuns: Array<{ worker: string; transport: "host" | "pane" }> = [];
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-live-")));
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), "rexy-live-")));
 const childEnv = { ...process.env };
-delete childEnv.REX_PACK_MCP_TOKEN;
-delete childEnv.REX_PACK_MCP_TOKEN_FILE;
+delete childEnv.REXY_MCP_TOKEN;
+delete childEnv.REXY_MCP_TOKEN_FILE;
 
 async function check(name: string, body: () => Promise<string | undefined>): Promise<void> {
   const started = performance.now();
@@ -220,7 +220,7 @@ async function httpMcp(): Promise<void> {
       const transport = new StreamableHTTPClientTransport(new URL(url), {
         requestInit: { headers: { Authorization: `Bearer ${token}` } },
       });
-      client = new Client({ name: "rex-pack-live", version: "0.0.0" });
+      client = new Client({ name: "rexy-live", version: "0.0.0" });
       await client.connect(transport);
       return undefined;
     });
@@ -235,7 +235,7 @@ async function httpMcp(): Promise<void> {
         return text;
       };
       await check("mcp help matches SKILL.md", async () => {
-        assert((await call("help")) === readFileSync(SKILL, "utf8"), "help text differs from skills/rex-pack/SKILL.md");
+        assert((await call("help")) === readFileSync(SKILL, "utf8"), "help text differs from skills/rexy/SKILL.md");
         return undefined;
       });
       await check("mcp workers", async () => `${(await call("workers")).length} bytes`);

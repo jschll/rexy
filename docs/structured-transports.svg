@@ -12,7 +12,7 @@
   <!-- Before -->
   <text x="32" y="44" font-size="20" font-weight="700" fill="#1f2328">Before: every worker is driven through its screen</text>
   <rect x="32" y="68" width="200" height="72" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
-  <text x="132" y="100" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">rex-pack CLI</text>
+  <text x="132" y="100" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">rexy CLI</text>
   <text x="132" y="122" font-size="12" fill="#57606a" text-anchor="middle">(parent agent calls it)</text>
 
   <rect x="400" y="68" width="250" height="72" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
@@ -35,7 +35,7 @@
   <text x="32" y="214" font-size="20" font-weight="700" fill="#1f2328">After: Codex and Claude talk through their structured modes</text>
 
   <rect x="32" y="244" width="200" height="88" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
-  <text x="132" y="280" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">rex-pack CLI</text>
+  <text x="132" y="280" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">rexy CLI</text>
   <text x="132" y="302" font-size="12" fill="#57606a" text-anchor="middle">launch · send · wait</text>
   <text x="132" y="320" font-size="12" fill="#57606a" text-anchor="middle">status · cancel · cleanup</text>
 

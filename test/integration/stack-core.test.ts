@@ -1,4 +1,4 @@
-// `rex-pack stack` init, list, add, status, and `config set stack.*` end to end: the built CLI in a scratch repo
+// `rexy stack` init, list, add, status, and `config set stack.*` end to end: the built CLI in a scratch repo
 // with a bare origin, a fake `gh` on PATH, isolated state and worktree roots, and a seeded jobs.sqlite.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -237,7 +237,7 @@ test("stack status reports worktrees, commits, pull requests, and active jobs", 
   writeFileSync(join(w.state, "jobs.sqlite"), "not a database");
   const broken = await w.ok(["stack", "status", "--json", "--no-pr"]);
   assert.equal(broken.stacks[0].steps[1].jobs, null, "an unreadable jobs database never reads as no jobs");
-  assert.match(broken.warnings[0], /active rex-pack jobs are unknown/);
+  assert.match(broken.warnings[0], /active rexy jobs are unknown/);
 
   rmSync(two.worktree, { recursive: true, force: true });
   const gone = await w.ok(["stack", "status", "--json", "--no-pr", "--all"]);
@@ -246,7 +246,7 @@ test("stack status reports worktrees, commits, pull requests, and active jobs", 
 
 test("config set and unset stack.* validate fields and values and never touch workers", async (t) => {
   const w = world(t);
-  const config = () => JSON.parse(readFileSync(w.env.REX_PACK_CONFIG ?? "", "utf8"));
+  const config = () => JSON.parse(readFileSync(w.env.REXY_CONFIG ?? "", "utf8"));
   await w.ok(["config", "set", "stack.backend", "auto"]);
   await w.ok(["config", "set", "stack.diffCommand", "/opt/bin/rexdiff"]);
   await w.ok(["config", "set", "stack.diffArgs", '["-scope","branch","-base","{base}"]']);

@@ -5,7 +5,7 @@ name: Dependabot auto-merge
 # does not run `npm test` or `npm run test:pack`. Eligible updates therefore run that
 # full suite on the PR head here, and auto-merge is armed only after it passes.
 # Everything this rule does not match stays open for the weekly maintenance review
-# (see .agents/skills/rex-pack-maintenance/SKILL.md).
+# (see .agents/skills/rexy-maintenance/SKILL.md).
 #
 # Auto-merged: npm minor and patch updates, including indirect security fixes.
 # Left for review: majors, @anthropic-ai/claude-agent-sdk (0.x, and the install hint in

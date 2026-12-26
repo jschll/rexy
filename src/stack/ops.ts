@@ -1,4 +1,4 @@
-// Stack lifecycle operations shared by `rex-pack stack` and the MCP facade. Callers pass cwd and env.
+// Stack lifecycle operations shared by `rexy stack` and the MCP facade. Callers pass cwd and env.
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename } from "node:path";
@@ -191,7 +191,7 @@ export function pickStack(repo: Repo, state: StackRepoState, name: string | unde
   const owner = stacks.find((s) => s.steps.some((step) => inside(canonicalPath(step.worktree), repo.cwd)));
   const picked = owner ?? byName(state.active_stack) ?? (stacks.length === 1 ? stacks[0] : undefined);
   if (picked) return picked;
-  if (!stacks.length) throw usageError(`no stacks in ${repo.repoName}; run \`rex-pack stack init NAME\``);
+  if (!stacks.length) throw usageError(`no stacks in ${repo.repoName}; run \`rexy stack init NAME\``);
   throw usageError(`${repo.repoName} has several stacks; pass --stack NAME (stacks: ${stackNames(stacks)})`);
 }
 

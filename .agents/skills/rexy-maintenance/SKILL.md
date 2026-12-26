@@ -1,11 +1,11 @@
 ---
-name: rex-pack-maintenance
-description: Review rex-pack dependency alerts, Dependabot PRs, and Rex stable and preview releases during routine maintenance or before publishing. Use for update decisions and compatibility checks, not for installing Rex.
+name: rexy-maintenance
+description: Review rexy dependency alerts, Dependabot PRs, and Rex stable and preview releases during routine maintenance or before publishing. Use for update decisions and compatibility checks, not for installing Rex.
 ---
 
-# Maintain rex-pack
+# Maintain rexy
 
-Run from a rex-pack checkout. Read AGENTS.md and CONTRIBUTING.md. Any agent can
+Run from a rexy checkout. Read AGENTS.md and CONTRIBUTING.md. Any agent can
 follow this file directly. The commands assume Git, Node 26.15.1+, npm, curl and the
 GitHub CLI. Equivalent API clients work. Rex is optional for the local probe.
 
@@ -75,8 +75,8 @@ and continue independent checks.
   the matrix in docs/live-verification.md. With live permission and available
   quota, use the caller's isolated test setup. Verify each binary against
   the release checksum. Confirm a private Rex socket, server state, test
-  session and parent pane, plus separate `REX_PACK_CONFIG` and
-  `REX_PACK_STATE_DIR`. If isolation is unclear, report the missing setup
+  session and parent pane, plus separate `REXY_CONFIG` and
+  `REXY_STATE_DIR`. If isolation is unclear, report the missing setup
   and ask for the test environment before starting any live turns.
   Test matching stable and preview pairs and a stable CLI with a preview
   server. Verify one prompt delivery on the mixed pair. Save a separate
@@ -86,7 +86,7 @@ and continue independent checks.
 ## Before publishing
 
 Run the full checks above on the clean release SHA. Propose
-`REX_PACK_LIVE=1 npm run test:live -- --http-mcp --update-dry-run` with the
+`REXY_LIVE=1 npm run test:live -- --http-mcp --update-dry-run` with the
 worker selections in docs/live-verification.md. For compatibility changes,
 record results there and check that the README recommendation still fits.
 

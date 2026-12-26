@@ -1,4 +1,4 @@
-// Worktree operations shared by `rex-pack wt` and the MCP `wt` tool. Callers pass cwd and env; nothing here chdirs.
+// Worktree operations shared by `rexy wt` and the MCP `wt` tool. Callers pass cwd and env; nothing here chdirs.
 import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
@@ -88,10 +88,10 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 const short = (sha: string) => sha.slice(0, 12);
 const wtName = (wt: GitWorktree) => wt.branch ?? basename(wt.path);
 
-/** The rex-pack state folder for `env`, without creating it. */
+/** The rexy state folder for `env`, without creating it. */
 export function resolveStateDir(env: NodeJS.ProcessEnv, stateDir?: string, home: string = homedir()): string {
   if (stateDir) return stateDir;
-  return env.REX_PACK_STATE_DIR ?? join(env.XDG_STATE_HOME ?? join(home, ".local", "state"), "rex-pack");
+  return env.REXY_STATE_DIR ?? join(env.XDG_STATE_HOME ?? join(home, ".local", "state"), "rexy");
 }
 
 type Repo = { cwd: string; env: NodeJS.ProcessEnv; info: CheckoutInfo; root: string; worktrees: GitWorktree[] };
@@ -153,13 +153,13 @@ function readJobs(file: JobsFile, wts: GitWorktree[]): JobsRead {
   }
 }
 
-/** Jobs `rex-pack cleanup JOB` still has work for: the worktree's own branch, an open pane, or still active. */
+/** Jobs `rexy cleanup JOB` still has work for: the worktree's own branch, an open pane, or still active. */
 const lingeringJobs = (jobs: Job[], wt: GitWorktree) =>
   jobs.filter((job) => (wt.branch !== null && job.branch === wt.branch) || job.block_id !== null || isActiveJob(job));
 
 const lingeringWarnings = (jobs: Job[], wt: GitWorktree) =>
   lingeringJobs(jobs, wt).map(
-    (job) => `job ${job.id} (${job.status}) still records ${wt.path}; see \`rex-pack cleanup ${job.id}\``,
+    (job) => `job ${job.id} (${job.status}) still records ${wt.path}; see \`rexy cleanup ${job.id}\``,
   );
 
 function validCdTarget(dir: string | null | undefined, removedPath: string, worktrees?: GitWorktree[]): string | null {
@@ -267,7 +267,7 @@ export function wtEnterOp(opts: WtEnterOptions): WtEnterResult {
   if (match?.branch === null) {
     const target = /^[\w./-]+$/.test(name) ? name : `'${name.replaceAll("'", "'\\''")}'`;
     throw new WtError(
-      `worktree "${name}" has a detached HEAD at ${match.head ?? "an unknown commit"}. Remove it with \`rex-pack wt cleanup -f ${target}\` first.`,
+      `worktree "${name}" has a detached HEAD at ${match.head ?? "an unknown commit"}. Remove it with \`rexy wt cleanup -f ${target}\` first.`,
     );
   }
   return createLinked(repo, name, opts.from, match);
@@ -299,7 +299,7 @@ async function prLookups(repo: Repo, wts: GitWorktree[], warnings: string[], sig
   return results;
 }
 
-/** Every worktree of the caller's repo (main first) with dirtiness, wt-origin, pull request, and rex-pack jobs. */
+/** Every worktree of the caller's repo (main first) with dirtiness, wt-origin, pull request, and rexy jobs. */
 export async function wtListOp(opts: WtListOptions): Promise<WtListResult> {
   const repo = openRepo(opts);
   const warnings: string[] = [];
@@ -365,9 +365,9 @@ function unmergedReason(repo: Repo, wt: GitWorktree, origin: string | null): str
 
 function removalBlockers(path: string, worktrees: GitWorktree[], jobs: JobsRead): string[] {
   const reasons = nestedWorktrees(path, worktrees).map((wt) => `contains nested worktree ${wt.path}; remove it first`);
-  if (jobs.error) reasons.push(`${jobs.error}; cannot rule out active rex-pack jobs`);
+  if (jobs.error) reasons.push(`${jobs.error}; cannot rule out active rexy jobs`);
   for (const job of (jobs.byPath.get(path) ?? []).filter(isActiveJob))
-    reasons.push(`active rex-pack job (${job.id}: ${job.status})`);
+    reasons.push(`active rexy job (${job.id}: ${job.status})`);
   return reasons;
 }
 

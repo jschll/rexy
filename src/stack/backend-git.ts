@@ -33,7 +33,7 @@ export function readActiveJobs(stateDir: string): JobsRead {
     store = Store.readOnly(path);
     return { jobs: store.list().filter((job) => ACTIVE_STATUSES.includes(job.status)), error: null };
   } catch (error) {
-    return { jobs: [], error: `cannot read ${path} (${messageOf(error)}); active rex-pack jobs are unknown` };
+    return { jobs: [], error: `cannot read ${path} (${messageOf(error)}); active rexy jobs are unknown` };
   } finally {
     store?.close();
   }
@@ -60,11 +60,11 @@ export function stepProblem(env: NodeJS.ProcessEnv, step: StackStep, jobs: JobsR
   return jobsProblem(step, jobs);
 }
 
-/** Why rex-pack jobs block changing `step`: the database is unreadable or a job is active inside its worktree. */
+/** Why rexy jobs block changing `step`: the database is unreadable or a job is active inside its worktree. */
 export function jobsProblem(step: StackStep, jobs: JobsRead): string | null {
   if (jobs.error) return jobs.error;
   const busy = jobsIn(jobs.jobs, step.worktree);
-  if (busy.length) return `active rex-pack jobs in ${step.worktree}: ${busy.map((job) => job.id).join(", ")}`;
+  if (busy.length) return `active rexy jobs in ${step.worktree}: ${busy.map((job) => job.id).join(", ")}`;
   return null;
 }
 
@@ -201,7 +201,7 @@ async function submitStep(ctx: BackendCtx, stack: StackRecord, plan: SubmitPlan,
     );
     if (!pushed.ok)
       throw new StackError(
-        `${step.id}: push of ${step.branch} was refused (${pushed.message}); ${stack.remote}/${step.branch} changed since rex-pack last pushed it, so nothing was overwritten`,
+        `${step.id}: push of ${step.branch} was refused (${pushed.message}); ${stack.remote}/${step.branch} changed since rexy last pushed it, so nothing was overwritten`,
       );
   }
   if (plan.push || step.last_pushed_sha !== head) await ctx.persist(stack.name, step.id, { last_pushed_sha: head });

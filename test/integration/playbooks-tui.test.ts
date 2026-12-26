@@ -54,7 +54,7 @@ const SAMPLE_MD = [
 ].join("\n");
 
 const LISTING: PlaybookListing = {
-  dir: "/home/dev/.config/rex-pack/playbooks",
+  dir: "/home/dev/.config/rexy/playbooks",
   repo: "/home/dev/app",
   warnings: [],
   playbooks: [
@@ -64,7 +64,7 @@ const LISTING: PlaybookListing = {
       repo: null,
       here: true,
       description: "Everyday delegation defaults",
-      path: "/home/dev/.config/rex-pack/playbooks/default.md",
+      path: "/home/dev/.config/rexy/playbooks/default.md",
       roles: {},
       wins: true,
       shadowed_by: null,
@@ -76,7 +76,7 @@ const LISTING: PlaybookListing = {
       repo: "/home/dev/app",
       here: true,
       description: "Multi-model code review",
-      path: "/home/dev/.config/rex-pack/playbooks/app--review.md",
+      path: "/home/dev/.config/rexy/playbooks/app--review.md",
       roles: {
         reviewer: { worker: "claude", model: "claude-opus-4-6", effort: "high" },
         checker: { worker: "codex" },
@@ -92,7 +92,7 @@ const LISTING: PlaybookListing = {
       repo: null,
       here: false,
       description: null,
-      path: "/home/dev/.config/rex-pack/playbooks/broken.md",
+      path: "/home/dev/.config/rexy/playbooks/broken.md",
       roles: {},
       wins: false,
       shadowed_by: null,
@@ -113,7 +113,7 @@ test("playbooks TUI navigates table, drills into models, reads markdown, and exi
   const stdin = new FakeStdin();
   const stdout = new FakeStdout();
   const files: Record<string, string> = {
-    "/home/dev/.config/rex-pack/playbooks/app--review.md": SAMPLE_MD,
+    "/home/dev/.config/rexy/playbooks/app--review.md": SAMPLE_MD,
   };
 
   const run = runPlaybooksTui({
@@ -131,7 +131,7 @@ test("playbooks TUI navigates table, drills into models, reads markdown, and exi
 
   await waitTick();
   const listFrame = stdout.lastFramePlain();
-  assert.match(listFrame, /rex-pack playbooks/);
+  assert.match(listFrame, /rexy playbooks/);
   assert.match(listFrame, /3 playbooks/);
   assert.match(listFrame, /default/);
   assert.match(listFrame, /Everyday delegation defaults/);
@@ -185,7 +185,7 @@ test("playbooks TUI handles empty listing, broken playbooks, missing markdown, a
   const stdin = new FakeStdin();
   const stdout = new FakeStdout();
   const emptyRun = runPlaybooksTui({
-    listing: { dir: "/home/dev/.config/rex-pack/playbooks", repo: null, warnings: [], playbooks: [] },
+    listing: { dir: "/home/dev/.config/rexy/playbooks", repo: null, warnings: [], playbooks: [] },
     config: {},
     stdin,
     stdout,

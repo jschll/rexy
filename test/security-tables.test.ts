@@ -619,7 +619,7 @@ const TRUST: Record<ProviderId, TrustRow> = {
 test("trust: every provider has a saved-trust and project-hook policy that matches its CLI", (t) => {
   const xdg = process.env.XDG_CONFIG_HOME;
   delete process.env.XDG_CONFIG_HOME;
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-trust-table-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "rexy-trust-table-")));
   t.after(() => {
     if (xdg !== undefined) process.env.XDG_CONFIG_HOME = xdg;
     rmSync(root, { recursive: true, force: true });
@@ -665,7 +665,7 @@ test("trust: every provider has a saved-trust and project-hook policy that match
 });
 
 test("trust: agy project hooks cover all customization folders and code configs up to .git only", (t) => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-agy-hooks-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "rexy-agy-hooks-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, "home");
   mkdirSync(home);

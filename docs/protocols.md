@@ -1,7 +1,7 @@
 # Which protocol each agent uses, and why
 
 Most coding agents can be driven two ways: through their interactive app (what you type into), or
-through a programmable mode meant for other tools. rex-pack prefers the programmable mode, because
+through a programmable mode meant for other tools. rexy prefers the programmable mode, because
 then approvals, models, errors, and the end of a turn arrive as data instead of being read off a
 screen.
 
@@ -9,7 +9,7 @@ The rule is the one [T3 Code](https://github.com/pingdotgg/t3code) follows: **us
 protocol when it has one, use ACP when that's all it offers, and fall back to the app in a pane
 when it has neither.**
 
-| Worker | How rex-pack talks to it | Command it runs |
+| Worker | How rexy talks to it | Command it runs |
 |---|---|---|
 | `claude` | Claude Agent SDK | your installed `claude` |
 | `codex` | Codex app-server (JSON-RPC) | `codex app-server` |
@@ -31,22 +31,22 @@ over its standard input and output:
 - `session/request_permission` when the agent wants approval, with one-time or standing choices;
 - `session/cancel` to stop.
 
-Its strength is that it's shared. One ACP client in rex-pack works with any agent that speaks it,
+Its strength is that it's shared. One ACP client in rexy works with any agent that speaks it,
 with no per-agent code beyond small settings. Its limit is that it covers only what agents have in
 common. Model choice, approval modes, and effort are optional extras that each agent may or may not
 expose.
 
-**Grok uses ACP** because it's the only programmable mode grok offers. Through it, rex-pack sets
+**Grok uses ACP** because it's the only programmable mode grok offers. Through it, rexy sets
 grok's model and reasoning effort from the options grok lists, and gets typed failures and the
 report back. One catch: in this mode, grok 1.0.92 runs commands and writes files without asking,
-even in its own ask-first mode. So rex-pack refuses `approvals: ask` for grok.
+even in its own ask-first mode. So rexy refuses `approvals: ask` for grok.
 
-**OpenCode uses ACP too**, through `opencode acp`, and only that way: it has no pane mode. rex-pack
+**OpenCode uses ACP too**, through `opencode acp`, and only that way: it has no pane mode. rexy
 sets the provider-qualified model first, then reads the refreshed options and sets effort, so it
 never sends an effort the selected model doesn't advertise. An unknown model or effort fails as
 `model_unavailable` before any prompt. It never maps approvals onto OpenCode's `build`/`plan`
 session mode. OpenCode's own permission rules decide when to ask, and they are broad by default;
-rex-pack refuses `approvals: ask` rather than promise a gate OpenCode does not enforce. Use
+rexy refuses `approvals: ask` rather than promise a gate OpenCode does not enforce. Use
 OpenCode only for work you would run yourself. ACP `authenticate` does not prove provider
 credentials, so `workers --check` reports OpenCode's sign-in as `unverified`. OpenCode has no
 folder-trust prompt; project config discovery (plugins, local MCP servers, custom formatters, and
@@ -57,11 +57,11 @@ such as `node_modules/.bin/prettier`) continue to apply, matching the "work you 
 posture.
 
 **Antigravity (`agy`) uses ACP**, through `agy acp`, as its default transport (the pane app stays
-available with `rex-pack config set agy.transport pane`). Unsuffixed model IDs (`gemini-4-carbon`,
+available with `rexy config set agy.transport pane`). Unsuffixed model IDs (`gemini-4-carbon`,
 `claude-opus-5-5`, `gemini-pro-orchestrator-neon`) pass through to ACP's `model` option; existing
 suffixed IDs such as `gemini-4-neon-xhigh` split into the base model (`gemini-4-neon`) plus
 `thought_level` (`xhigh`). Passing `-e` now works over ACP; if a model suffix disagrees with an
-explicit `-e` or saved effort, rex-pack fails with `model_unavailable` before any prompt rather
+explicit `-e` or saved effort, rexy fails with `model_unavailable` before any prompt rather
 than guessing. `approvals: auto` maps onto ACP's `mode: auto`, verified from
 `session/set_config_option` (re-checking any requested model and effort afterwards; accounts or
 environments without `auto` mode, such as business and enterprise plans, accounts it has not
@@ -77,26 +77,26 @@ read-only `session/list` call from a fresh private empty temporary directory. Be
 no CLI flag to disable workspace hooks, plugins, custom agents, MCP servers, or customization
 redirects (`.agents/`, `.agent/`, `_agents/`, `_agent/` containing `hooks.json`, `mcp_config.json`,
 `plugins/`, `plugins.json`, `agents/`, `agents.json`, or `settings.json`, plus `.gemini/config.json`,
-walking up to `.git`), rex-pack fails closed and requires `--trust-hooks` whenever any of those
+walking up to `.git`), rexy fails closed and requires `--trust-hooks` whenever any of those
 entries exist or `.git` discovery cannot be validated; saved folder trust is read from
 `~/.gemini/antigravity-cli/settings.json` (`trustedWorkspaces`). agy's terminal sandbox can write
-to project folders, temp folders, and common build caches, so rex-pack forbids host state under
-`/tmp` and `tmpdir()`, and `REX_PACK_STATE_DIR` must not be placed under a build cache.
+to project folders, temp folders, and common build caches, so rexy forbids host state under
+`/tmp` and `tmpdir()`, and `REXY_STATE_DIR` must not be placed under a build cache.
 
 ## Muse uses MSP, not ACP
 
-Muse offers both ACP (`muse acp`) and its own protocol, MSP (`muse serve`). rex-pack first tried
+Muse offers both ACP (`muse acp`) and its own protocol, MSP (`muse serve`). rexy first tried
 ACP, and it worked, except for one thing: muse's ACP mode has no way to set reasoning effort, so
 every muse worker would run at high.
 
 MSP is muse's native protocol, the way app-server is Codex's. It covers everything:
 
 - `session/setModel`, and `session/setReasoningEffort` (none through ultra), each confirmed by an
-  event, so rex-pack logs the values muse actually used;
+  event, so rexy logs the values muse actually used;
 - approval modes and permission profiles: `onRequest` with muse's reviewer for auto,
   `promptUnmatched` with `:ask-me` for asking you;
 - `turn/start`, `turn/completed`, `turn/interrupt`, and approval requests with the real command;
-- `turn/steer`, which can add input to a running turn (rex-pack doesn't use this yet).
+- `turn/steer`, which can add input to a running turn (rexy doesn't use this yet).
 
 So muse uses MSP. ACP stays for agents such as agy, grok, and OpenCode that expose it as their
 programmable mode.
@@ -104,10 +104,10 @@ programmable mode.
 ## Claude and Codex
 
 **Claude** runs through the Claude Agent SDK, using your installed `claude` and your Claude plan
-sign-in. rex-pack refuses to start a Claude worker if it would use an API key or any other
+sign-in. rexy refuses to start a Claude worker if it would use an API key or any other
 credential, so jobs never bill an API account by surprise.
 
-**Codex** runs as `codex app-server`, and rex-pack speaks its JSON-RPC protocol: threads, turns,
+**Codex** runs as `codex app-server`, and rexy speaks its JSON-RPC protocol: threads, turns,
 approval requests, and errors such as usage limits with their reset time.
 For native Computer Use, the worker pane shows the target app and requested action. Press
 `y` to allow that call once, `s` for this session or `a` always when Codex offers persistent
@@ -116,7 +116,7 @@ that Mac.
 
 ### Archiving on pane close
 
-In structured mode (the default), rex-pack tries to archive a Claude session or Codex thread
+In structured mode (the default), rexy tries to archive a Claude session or Codex thread
 when the pane closes gracefully. This includes `result`, `run`, `wait --close`, `cleanup`, and
 `cancel` of an idle job. The host must still own the session, the provider must be running, and
 the event log must sync. A turn in flight, a usage-limit wait, backoff, or reconciliation skips
@@ -124,20 +124,20 @@ archiving so recovery can continue. The host waits up to two seconds for the arc
 
 - **Claude** uses the Agent SDK's `archiveSession` with the session ID and worker directory.
   It marks the session as archived and leaves the transcript intact. A later prompt in that
-  session clears the mark. If the SDK lacks this function, rex-pack skips archiving.
+  session clears the mark. If the SDK lacks this function, rexy skips archiving.
 - **Codex** uses `thread/archive` to remove the thread from recent lists in Codex and ChatGPT.
   The ChatGPT app holding a thread open can prevent this. To resume an archived thread, first
   run `codex unarchive <id>` with the job's `native_session_id` and the worker's `CODEX_HOME`
   if it has its own.
 
-To keep finished sessions unarchived, run `rex-pack config set claude.archiveThreads false` or
-`rex-pack config set codex.archiveThreads false`. Variants with `use: "claude"` or `use: "codex"`
+To keep finished sessions unarchived, run `rexy config set claude.archiveThreads false` or
+`rexy config set codex.archiveThreads false`. Variants with `use: "claude"` or `use: "codex"`
 inherit that worker's setting unless they set their own `archiveThreads`.
 
 ## The pane path
 
-Pi runs its normal app in a Rex pane. rex-pack types the brief with `rex send` and reads
+Pi runs its normal app in a Rex pane. rexy types the brief with `rex send` and reads
 the agent's Rex program status to know when the turn is over and whether it's waiting on you. It
 works, but it knows less: an error is whatever the screen says, and a blocked worker means you look
 at its pane. Any structured worker that has a pane form (including `agy`) can be put on this path
-with `rex-pack config set WORKER.transport pane`.
+with `rexy config set WORKER.transport pane`.

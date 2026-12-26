@@ -136,7 +136,7 @@ class CodexSession implements Session.ProviderSession {
     });
     this.proc = proc;
     try {
-      const clientInfo = { name: "rex-pack", title: "rex-pack", version: PACKAGE_VERSION };
+      const clientInfo = { name: "rexy", title: "rexy", version: PACKAGE_VERSION };
       const capabilities = { experimentalApi: true, requestAttestation: false };
       const server = await this.call(z.object({ userAgent: text }), "initialize", { clientInfo, capabilities });
       proc.rpc.notify("initialized");
@@ -532,7 +532,7 @@ class CodexSession implements Session.ProviderSession {
   private request(method: string, value: unknown, requestId: RpcId, signal: AbortSignal): unknown {
     if (!isApprovalMethod(method)) {
       this.hooks.emit({ type: "notice", text: `Unsupported Codex app-server request (${method})` });
-      throw new RpcError(-32601, "Method not supported by rex-pack");
+      throw new RpcError(-32601, "Method not supported by rexy");
     }
     const decide = () => this.decide(method, value, requestId, signal);
     return new Promise((resolve, reject) => this.enqueue(() => void decide().then(resolve, reject)));

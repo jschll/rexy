@@ -13,7 +13,7 @@ const log = join(configHome, "wire.jsonl");
 appendFileSync(
   log,
   `${JSON.stringify({
-    env: { configHome: process.env.CODEX_HOME, rexPack: !!process.env.REX_PACK_FIXTURE },
+    env: { configHome: process.env.CODEX_HOME, rexy: !!process.env.REXY_FIXTURE },
     cwd: process.cwd(),
   })}\n`,
 );

@@ -57,7 +57,7 @@ export function hostLockKey(hostDir: string, file: string): LockKey {
 export class LockWaitEnded extends Error {
   readonly why: "deadline" | "aborted";
   constructor(why: "deadline" | "aborted") {
-    super(`${why === "aborted" ? "cancelled while" : "timed out"} waiting for another rex-pack command on this job`);
+    super(`${why === "aborted" ? "cancelled while" : "timed out"} waiting for another rexy command on this job`);
     this.name = "LockWaitEnded";
     this.why = why;
   }

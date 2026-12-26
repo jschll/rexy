@@ -19,7 +19,7 @@ import { refreshService } from "../../src/mcp/refresh.ts";
 import { installService } from "../../src/mcp/service.ts";
 import { REPO, tempDir } from "../helpers/mcp-harness.ts";
 
-const update = ["update", "--only", "rex-pack"];
+const update = ["update", "--only", "rexy"];
 const yes = [...update, "--yes"];
 
 function fixture(t: TestContext, method: "git" | "npm" | "nested" = "git") {
@@ -29,13 +29,13 @@ function fixture(t: TestContext, method: "git" | "npm" | "nested" = "git") {
   const root = join(
     home,
     method === "npm"
-      ? ".local/lib/node_modules/rex-pack"
+      ? ".local/lib/node_modules/rexy"
       : method === "nested"
-        ? "project/node_modules/rex-pack"
+        ? "project/node_modules/rexy"
         : "clean checkout",
   );
   const cli = join(root, "dist/cli.js");
-  const launcher = join(bin, "rex-pack");
+  const launcher = join(bin, "rexy");
   const calls = join(home, "calls");
   const old = join(home, "deleted 'node", "node");
   const env: NodeJS.ProcessEnv = {
@@ -44,7 +44,7 @@ function fixture(t: TestContext, method: "git" | "npm" | "nested" = "git") {
     GIT_DIR: "wrong",
     GIT_WORK_TREE: "wrong",
     npm_config_prefix: "wrong",
-    REX_PACK_MCP_TOKEN: "secret",
+    REXY_MCP_TOKEN: "secret",
   };
   mkdirSync(bin, { recursive: true });
   mkdirSync(root, { recursive: true });
@@ -65,7 +65,7 @@ function fixture(t: TestContext, method: "git" | "npm" | "nested" = "git") {
       join(bin, name),
       `#!/bin/sh
 echo "${name} $*" >> "$HOME/calls"
-[ -z "$GIT_DIR$GIT_WORK_TREE$npm_config_prefix$REX_PACK_MCP_TOKEN" ] || exit 42
+[ -z "$GIT_DIR$GIT_WORK_TREE$npm_config_prefix$REXY_MCP_TOKEN" ] || exit 42
 ${script}
 `,
       { mode: 0o755 },
@@ -78,7 +78,7 @@ ${script}
 esac
 if [ "$*" = "--prefix $PWD run build" ]; then
   if [ -f "$HOME/new-template" ]; then /bin/cp "$HOME/new-template" dist/install-cli.js; fi
-  if [ -f "$HOME/new-launcher" ]; then /bin/cp "$HOME/new-launcher" "$HOME/.local/bin/rex-pack"; fi
+  if [ -f "$HOME/new-launcher" ]; then /bin/cp "$HOME/new-launcher" "$HOME/.local/bin/rexy"; fi
 fi`,
   );
   mock(
@@ -87,7 +87,7 @@ fi`,
 "rev-parse --show-toplevel") pwd ;;
 "symbolic-ref HEAD") echo refs/heads/main ;;
 "rev-parse --symbolic-full-name @{upstream}") echo refs/remotes/origin/main ;;
-"remote get-url --all origin") echo "\${ORIGIN:-https://github.com/boundsj/rex-pack.git}" ;;
+"remote get-url --all origin") echo "\${ORIGIN:-https://github.com/jschll/rexy.git}" ;;
 status*) echo "$DIRTY" ;;
 rev-list*) echo 0 ;;
 fetch*|merge*) exit 0 ;;
@@ -111,11 +111,11 @@ esac`,
 
 test("install-skill links both defaults once and leaves existing and dangling targets intact", (t) => {
   const { home, run, root } = fixture(t);
-  const links = [".agents", ".claude"].map((dir) => join(home, dir, "skills/rex-pack"));
+  const links = [".agents", ".claude"].map((dir) => join(home, dir, "skills/rexy"));
   assert.equal(run(["install-skill", "--dry-run"]).status, 0);
   assert.ok(!existsSync(dirname(links[0]!)));
   assert.equal(run(["install-skill"]).status, 0);
-  for (const p of links) assert.equal(realpathSync(p), join(root, "skills/rex-pack"));
+  for (const p of links) assert.equal(realpathSync(p), join(root, "skills/rexy"));
   assert.deepEqual(
     JSON.parse(run(["install-skill", "--json"]).stdout).links.map((v: { status: string }) => v.status),
     ["linked", "linked"],
@@ -128,32 +128,22 @@ test("install-skill links both defaults once and leaves existing and dangling ta
   assert.equal(readFileSync(links[1]!, "utf8"), "mine");
 });
 
-test("only explicit standalone local updates may change the verified global npm prefix", (t) => {
-  const { run, log, prefix, launcher, home } = fixture(t, "npm");
+test("updates never install from the npm registry, where another package owns the name", (t) => {
+  const { run, log } = fixture(t, "npm");
   for (const args of [
     update,
     [...yes, "--hosts", "remote"],
     [...yes, "--force"],
     [...yes, "--only", "codex"],
-    ["update", "--only=codex,rex-pack", "--yes"],
+    ["update", "--only=codex,rexy", "--yes"],
   ])
     assert.equal(run(args).status, 2, args.join(" "));
-  assert.equal(log(), "");
-  const dry = run([...update, "--dry-run", "--json"]);
-  assert.equal(dry.status, 0, dry.stderr);
-  assert.equal(JSON.parse(dry.stdout).method, "npm-global");
-  assert.match(JSON.parse(dry.stdout).warning, /in place.*Let active workers finish/);
-  assert.match(dry.stderr, /Let active workers finish/);
+  for (const args of [[...update, "--dry-run", "--json"], yes, [...yes, "--local"]]) {
+    const result = run(args);
+    assert.equal(result.status, 1, args.join(" "));
+    assert.match(result.stderr, /not published on npm/);
+  }
   assert.doesNotMatch(log(), /install/);
-  const result = run([...yes, "--local"]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Restart long-lived workers and MCP servers/);
-  assert.ok(log().includes(`npm install -g --prefix ${prefix} --ignore-scripts rex-pack@latest`));
-  const calls = log();
-  unlinkSync(launcher);
-  symlinkSync(join(home, "other"), launcher);
-  assert.equal(run(yes).status, 1);
-  assert.equal(log(), calls);
 });
 
 test("update through a missing pin rebuilds the clean checkout and repairs only its launcher and service", async (t) => {
@@ -184,7 +174,7 @@ test("update through a missing pin rebuilds the clean checkout and repairs only 
   assert.equal(readFileSync(launcher, "utf8"), renderLauncher(process.execPath, cli));
   assert.ok(readFileSync(service.servicePath, "utf8").includes(process.execPath));
   assert.ok(!existsSync(service.tokenFile));
-  assert.match(result.stdout, /rex-pack mcp service status/);
+  assert.match(result.stdout, /rexy mcp service status/);
 });
 
 test("no mutation on nested, linked, dirty, wrong origin, replaced launcher or missing npm", (t) => {
@@ -195,7 +185,7 @@ test("no mutation on nested, linked, dirty, wrong origin, replaced launcher or m
   env.DIRTY = " M src/cli.ts";
   assert.match(run(yes).stderr, /local changes/);
   delete env.DIRTY;
-  env.ORIGIN = "https://github.com/other/rex-pack";
+  env.ORIGIN = "https://github.com/other/rexy";
   assert.match(run(yes).stderr, /Expected origin/);
   delete env.ORIGIN;
   unlinkSync(join(bin, "npm"));
@@ -216,7 +206,7 @@ async function serviceFile(homeDir: string, cliPath: string, nodePath: string, p
       homeDir,
       nodePath,
       cliPath,
-      env: { PATH: "/tools & 100%/$keep", REX_PACK_CONFIG: join(homeDir, 'a "file"') },
+      env: { PATH: "/tools & 100%/$keep", REXY_CONFIG: join(homeDir, 'a "file"') },
       run: async () => ({ code: 1, stdout: "", stderr: "" }),
     },
   );
@@ -240,8 +230,8 @@ for (const platform of ["darwin", "linux"] as const)
     assert.match(
       refreshed.fix!,
       platform === "darwin"
-        ? /launchctl bootout .* && launchctl bootstrap .*dev\.bounds\.rex-pack\.mcp\.plist/
-        : /systemctl --user daemon-reload && systemctl --user restart rex-pack-mcp.service/,
+        ? /launchctl bootout .* && launchctl bootstrap .*dev\.jschll\.rexy\.mcp\.plist/
+        : /systemctl --user daemon-reload && systemctl --user restart rexy-mcp.service/,
     );
     assert.equal(readFileSync(path, "utf8"), text.replaceAll(dirname(old), dirname(current)));
     assert.equal(refresh().status, "current");
@@ -259,9 +249,9 @@ test("Git updates use the rebuilt install-cli even with a current pin and a cust
   const { home, root, cli, launcher, env, run } = fixture(t);
   const custom = join(home, "custom bin");
   mkdirSync(custom);
-  renameSync(launcher, join(custom, "rex-pack"));
+  renameSync(launcher, join(custom, "rexy"));
   const original = renderLauncher(process.execPath, cli);
-  writeFileSync(join(custom, "rex-pack"), original);
+  writeFileSync(join(custom, "rexy"), original);
   env.PATH = `${custom}:${env.PATH}`;
   const next = readFileSync(join(root, "dist/install-cli.js"), "utf8").replace(
     "Safe to overwrite",
@@ -273,7 +263,7 @@ test("Git updates use the rebuilt install-cli even with a current pin and a cust
   assert.equal(JSON.parse(result.stdout).launcher.status, "refreshed");
   assert.match(result.stderr, /Let active workers finish/);
   assert.equal(
-    readFileSync(join(custom, "rex-pack"), "utf8"),
+    readFileSync(join(custom, "rexy"), "utf8"),
     original.replace("Safe to overwrite", "New template, safe to overwrite"),
   );
   assert.ok(!existsSync(launcher));

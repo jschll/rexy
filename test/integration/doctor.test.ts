@@ -27,7 +27,7 @@ const input = method("input", { parts: { items: { properties: { paste: {}, key: 
 function environment(fake: ReturnType<typeof fakeRexCli>) {
   return fake.env({
     HOME: fake.dir,
-    REX_PACK_CONFIG: join(fake.dir, "config.json"),
+    REXY_CONFIG: join(fake.dir, "config.json"),
     REX_BLOCK: undefined,
     REX_SESSION: undefined,
     PATH: fake.bin,

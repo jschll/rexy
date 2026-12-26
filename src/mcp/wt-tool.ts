@@ -1,4 +1,4 @@
-// The MCP `wt` tool: one schema and handler over the same worktree ops as `rex-pack wt`.
+// The MCP `wt` tool: one schema and handler over the same worktree ops as `rexy wt`.
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import * as ops from "../ops.ts";

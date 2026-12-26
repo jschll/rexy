@@ -10,22 +10,22 @@ import { expandHome, writeFileAtomic } from "../sys/fs.ts";
 import * as auth from "./auth.ts";
 
 export { DEFAULT_HTTP_HOST, DEFAULT_HTTP_PATH, DEFAULT_HTTP_PORT, isLoopbackHost } from "./auth.ts";
-export const LAUNCHD_LABEL = "dev.bounds.rex-pack.mcp";
-export const SYSTEMD_UNIT_NAME = "rex-pack-mcp.service";
-const NEVER_ENV = new Set(["REX_BLOCK", "REX_SESSION", "REX_PACK_MCP_TOKEN", "REX_PACK_MCP_TOKEN_FILE"]);
+export const LAUNCHD_LABEL = "dev.jschll.rexy.mcp";
+export const SYSTEMD_UNIT_NAME = "rexy-mcp.service";
+const NEVER_ENV = new Set(["REX_BLOCK", "REX_SESSION", "REXY_MCP_TOKEN", "REXY_MCP_TOKEN_FILE"]);
 export const PASSTHROUGH_ENV = [
   "XDG_CONFIG_HOME",
   "XDG_STATE_HOME",
-  "REX_PACK_CONFIG",
-  "REX_PACK_STATE_DIR",
+  "REXY_CONFIG",
+  "REXY_STATE_DIR",
   "WT_HOME",
-  "REX_PACK_WORKTREES_DIR",
+  "REXY_WORKTREES_DIR",
 ] as const;
 const SYSTEMD_SHOW = ["--user", "show", SYSTEMD_UNIT_NAME, "--property=LoadState,ActiveState,SubState,MainPID"];
 
-/** `<XDG config home or ~/.config>/rex-pack/mcp-token`, matching configPath(). */
+/** `<XDG config home or ~/.config>/rexy/mcp-token`, matching configPath(). */
 export function defaultTokenFilePath(configDir?: string): string {
-  return join(configDir || process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "rex-pack", "mcp-token");
+  return join(configDir || process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "rexy", "mcp-token");
 }
 
 export class ServiceError extends Error {
@@ -95,7 +95,7 @@ export function renderSystemdUnit(spec: ServiceSpec): string {
   });
   const exec = spec.programArguments.map((a) => `"${systemdEscape(clean(a, "argument")).replace(/\$/g, "$$$$")}"`);
   return `[Unit]
-Description=rex-pack HTTP MCP server
+Description=rexy HTTP MCP server
 After=network.target
 
 [Service]
@@ -295,8 +295,7 @@ const PLATFORMS: Record<
   darwin: {
     paths: (deps) => {
       const logs = join(
-        deps.env.REX_PACK_STATE_DIR ||
-          join(deps.env.XDG_STATE_HOME || join(deps.homeDir, ".local", "state"), "rex-pack"),
+        deps.env.REXY_STATE_DIR || join(deps.env.XDG_STATE_HOME || join(deps.homeDir, ".local", "state"), "rexy"),
         "logs",
       );
       const servicePath = join(deps.homeDir, "Library", "LaunchAgents", `${LAUNCHD_LABEL}.plist`);
@@ -345,7 +344,7 @@ export function platformOf(depsIn: Partial<ServiceDeps>) {
   const deps = { ...defaultServiceDeps(), ...depsIn };
   if (deps.platform !== "darwin" && deps.platform !== "linux") {
     throw new ServiceError(
-      `rex-pack mcp service supports macOS (launchd) and Linux (systemd --user), not ${deps.platform}`,
+      `rexy mcp service supports macOS (launchd) and Linux (systemd --user), not ${deps.platform}`,
     );
   }
   const adapter = PLATFORMS[deps.platform];

@@ -65,7 +65,7 @@ const block_id="block:"+ "b".repeat(36);
 const [verb,action,,,method]=process.argv.slice(2);
 const out=o=>console.log(JSON.stringify(o));
 const log=s=>fs.appendFileSync(root+"log",s+"\\n");
-if(REX_AUTOSTART!=="false" || process.env.REX_SERVER || process.env.REX_PACK_MCP_TOKEN) process.exit(9);
+if(REX_AUTOSTART!=="false" || process.env.REX_SERVER || process.env.REXY_MCP_TOKEN) process.exit(9);
 if(verb==="server" && action==="run"){
   if(REX_BLOCK || REX_SESSION || !process.argv.includes("--restore=false"))process.exit(8);
   fs.writeFileSync(runtime+"/pid",String(process.pid));
@@ -187,7 +187,7 @@ test("matching pair requests both optional checks, the four transports and no re
  import fs from "node:fs";
  const names=["agy","codex","codex-host","opus"];
  assert.deepEqual(process.argv.slice(2),["--matrix","--http-mcp","--update-dry-run","--workers",names.join(",")]);
- const {retry,workers}=JSON.parse(fs.readFileSync(process.env.REX_PACK_CONFIG));
+ const {retry,workers}=JSON.parse(fs.readFileSync(process.env.REXY_CONFIG));
  assert.deepEqual(retry,{usageLimits:false,afterInterruption:false});
  assert.deepEqual(names.map(n=>workers[n].transport),["pane","pane","structured","structured"]);
  assert.equal(workers["codex-host"].use,"codex");

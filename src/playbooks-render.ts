@@ -1,4 +1,4 @@
-// Pure state and terminal rendering for the interactive `rex-pack playbooks` TUI.
+// Pure state and terminal rendering for the interactive `rexy playbooks` TUI.
 import { basename } from "node:path";
 import type { Config } from "./config.ts";
 import type { PlaybookEntry, PlaybookListing, PlaybookRole } from "./playbooks.ts";
@@ -455,7 +455,7 @@ export function renderPlaybooksScreen(
   const width = Math.max(24, opts.width);
   const height = Math.max(10, opts.height);
   const icon = opts.utf8 ? "🦖 " : "";
-  const titleBase = `${icon}${bold(cyan("rex-pack playbooks", opts.color), opts.color)}`;
+  const titleBase = `${icon}${bold(cyan("rexy playbooks", opts.color), opts.color)}`;
   const entry = listing.playbooks[state.selected];
   const bodyHeight = Math.max(3, height - 5);
 

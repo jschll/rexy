@@ -203,7 +203,7 @@ export class AcpSession implements ProviderSession {
   private async connect(authTimeoutMs?: number) {
     if (this.proc || this.closing) throw new RpcTransportError("ACP session can only be opened once");
     const { rpc } = this.spawnAgent();
-    const clientInfo = { name: "rex-pack", version: PACKAGE_VERSION };
+    const clientInfo = { name: "rexy", version: PACKAGE_VERSION };
     const hello = { protocolVersion: 1, clientCapabilities: {}, clientInfo };
     const response = await rpc.call("initialize", hello, authTimeoutMs);
     const init = checked(initialization, response, "initialize", "ACP");
@@ -449,7 +449,7 @@ export class AcpSession implements ProviderSession {
   }
 
   private async request(method: string, value: unknown, requestId: RpcId, signal: AbortSignal): Promise<unknown> {
-    if (method !== "session/request_permission") throw new RpcError(-32601, "Method not supported by rex-pack");
+    if (method !== "session/request_permission") throw new RpcError(-32601, "Method not supported by rexy");
     const parsed = permissionSchema.safeParse(value);
     if (!parsed.success) throw new RpcError(-32602, "Invalid ACP permission request");
     const turn = this.active;

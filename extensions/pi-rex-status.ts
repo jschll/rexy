@@ -1,6 +1,6 @@
 // Pi extension: report Pi's state to the terminal with the Program Status Protocol (OSC 7501), so
-// Rex (and rex-pack, through Rex) can tell when a Pi worker is working, waiting on a person, or done.
-// rex-pack loads it with `--extension` for every pi worker; it does nothing outside the TUI.
+// Rex (and rexy, through Rex) can tell when a Pi worker is working, waiting on a person, or done.
+// rexy loads it with `--extension` for every pi worker; it does nothing outside the TUI.
 // Protocol: https://www.superlogical.com/rex/docs/build/program-status
 
 type Handler = (event: any, ctx: any) => unknown;

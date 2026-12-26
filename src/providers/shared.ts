@@ -36,10 +36,10 @@ export function checked<T>(schema: z.ZodType<T>, value: unknown, method: string,
   return result.data;
 }
 
-/** The environment for a provider child: no rex-pack variables, and this Node on PATH for npm shims. */
+/** The environment for a provider child: no rexy variables, and this Node on PATH for npm shims. */
 export function childEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
-  for (const key of Object.keys(env)) if (key.startsWith("REX_PACK_")) delete env[key];
+  for (const key of Object.keys(env)) if (key.startsWith("REXY_")) delete env[key];
   env.PATH = [env.PATH, dirname(process.execPath)].filter(Boolean).join(delimiter);
   return env;
 }

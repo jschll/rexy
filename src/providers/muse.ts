@@ -132,7 +132,7 @@ export class MuseSession implements ProviderSession {
     try {
       proc = this.spawnServer();
       const { rpc } = proc;
-      const clientInfo = { name: "rex_pack", title: "rex-pack", version: PACKAGE_VERSION };
+      const clientInfo = { name: "rexy", title: "rexy", version: PACKAGE_VERSION };
       const capabilities = { experimentalApi: true, userInputDialogs: false };
       const init = msp(initResult, await rpc.call("initialize", { clientInfo, capabilities }), "initialize");
       rpc.notify("initialized");

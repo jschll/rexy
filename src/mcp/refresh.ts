@@ -35,7 +35,7 @@ export function refreshService(
   const conflict = {
     path,
     status: "conflict",
-    fix: "Check service ownership and settings before rex-pack mcp service install with the original options.",
+    fix: "Check service ownership and settings before rexy mcp service install with the original options.",
   };
   if (!isAbsolute(path)) return conflict;
   const stat = lstatSync(path, { throwIfNoEntry: false });
@@ -59,11 +59,11 @@ export function refreshService(
   writeFileAtomic(path, adapter.render(spec), stat.mode & 0o777);
   const reload =
     platform === "darwin"
-      ? 'Run launchctl bootout "gui/$(id -u)/dev.bounds.rex-pack.mcp" && launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/dev.bounds.rex-pack.mcp.plist".'
-      : "Run systemctl --user daemon-reload && systemctl --user restart rex-pack-mcp.service.";
+      ? 'Run launchctl bootout "gui/$(id -u)/dev.jschll.rexy.mcp" && launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/dev.jschll.rexy.mcp.plist".'
+      : "Run systemctl --user daemon-reload && systemctl --user restart rexy-mcp.service.";
   return {
     path,
     status: "refreshed",
-    fix: `After workers finish, reload the service. ${reload} Check rex-pack mcp service status.`,
+    fix: `After workers finish, reload the service. ${reload} Check rexy mcp service status.`,
   };
 }

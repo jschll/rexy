@@ -1,4 +1,4 @@
-// Shared real-process MCP harness: start `rex-pack mcp` over stdio or `rex-pack mcp --http` as a
+// Shared real-process MCP harness: start `rexy mcp` over stdio or `rexy mcp --http` as a
 // child process, connect a real SDK Client, and tear everything down when the test ends.
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -16,7 +16,7 @@ export const REPO = fileURLToPath(new URL("../../", import.meta.url));
 export const DIST_CLI = join(REPO, "dist", "cli.js");
 
 /** A fresh real (symlink-resolved) temp folder, removed after the test. */
-export function tempDir(t: TestContext, prefix = "rex-pack-test-"): string {
+export function tempDir(t: TestContext, prefix = "rexy-test-"): string {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
@@ -49,7 +49,7 @@ export async function startStdioMcp(t: TestContext, opts: McpChildOptions = {}):
   transport.stderr?.on("data", (d: Buffer) => {
     stderr += d.toString();
   });
-  const client = new Client({ name: "rex-pack-test", version: "0.0.0" });
+  const client = new Client({ name: "rexy-test", version: "0.0.0" });
   await client.connect(transport);
   const child = (transport as unknown as { _process: ChildProcess })._process;
   const exited = once(child, "exit") as Promise<[number | null, NodeJS.Signals | null]>;
@@ -99,7 +99,7 @@ export async function startHttpMcp(t: TestContext, opts: HttpMcpOptions = {}): P
   if (opts.defaultDir) args.push("--default-dir", opts.defaultDir);
   const token = opts.token === undefined ? "test-token-0123456789abcdef" : opts.token;
   if (token !== null) {
-    const file = join(tempDir(t, "rex-pack-mcp-token-"), "token");
+    const file = join(tempDir(t, "rexy-mcp-token-"), "token");
     writeFileSync(file, `${token}\n`, { mode: 0o600 });
     args.push("--token-file", file);
   }
@@ -148,7 +148,7 @@ export async function startHttpMcp(t: TestContext, opts: HttpMcpOptions = {}): P
     const transport = new StreamableHTTPClientTransport(new URL(url), {
       requestInit: { headers: { ...auth, ...headers } },
     });
-    const client = new Client({ name: "rex-pack-test", version: "0.0.0" });
+    const client = new Client({ name: "rexy-test", version: "0.0.0" });
     await client.connect(transport);
     clients.push(client);
     return client;

@@ -1,4 +1,4 @@
-// Human-readable output for `rex-pack stack`: the stack list, init/add notes, and the bottom-to-top status tree.
+// Human-readable output for `rexy stack`: the stack list, init/add notes, and the bottom-to-top status tree.
 import {
   bold,
   cyan,
@@ -55,7 +55,7 @@ function columns(rows: Cell[][], color: boolean, indent = ""): string[] {
 
 /** A table of the repo's stacks, `*` marking the active one. */
 export function renderStackList(result: StackListResult, opts: StackRenderOptions): string {
-  if (!result.stacks.length) return `no stacks in ${safe(result.repo)}; run \`rex-pack stack init NAME\``;
+  if (!result.stacks.length) return `no stacks in ${safe(result.repo)}; run \`rexy stack init NAME\``;
   const header = ["", "NAME", "BASE", "STEPS", "BACKEND"].map((text) => ({ text, paint: dim }));
   const rows = result.stacks.map((s) => [
     { text: s.active ? "*" : " " },
@@ -130,7 +130,7 @@ function renderOne(stack: StackStatus, opts: StackRenderOptions): string[] {
   const marks = [stack.active ? "active" : "", `backend ${stack.backend}`].filter(Boolean).join(", ");
   const out = [`${bold(safe(stack.name), color)} ${dim(`(${marks})`, color)}`];
   out.push(`  ${opts.utf8 ? "\u25cb" : "o"} ${safe(shortRef(stack.base_ref))}`);
-  if (!stack.steps.length) return [...out, dim("  no steps yet; add one with `rex-pack stack add BRANCH`", color)];
+  if (!stack.steps.length) return [...out, dim("  no steps yet; add one with `rexy stack add BRANCH`", color)];
   const header = ["", "STEP", "BRANCH", "WORKTREE", "PARENT", "REMOTE", "PR", "JOBS"].map((text) => ({
     text,
     paint: dim,
@@ -150,7 +150,7 @@ function renderOne(stack: StackStatus, opts: StackRenderOptions): string[] {
 /** Each stack as a tree from its base up, then pull request links and warnings. */
 export function renderStackStatus(result: StackStatusResult, opts: StackRenderOptions): string {
   const out: string[] = [];
-  if (!result.stacks.length) out.push(`no stacks in ${safe(result.repo)}; run \`rex-pack stack init NAME\``);
+  if (!result.stacks.length) out.push(`no stacks in ${safe(result.repo)}; run \`rexy stack init NAME\``);
   for (const [i, stack] of result.stacks.entries()) out.push(...(i ? [""] : []), ...renderOne(stack, opts));
   const covered = (error: string) => result.warnings.some((warning) => warning.endsWith(`: ${error}`));
   for (const step of result.stacks.flatMap((s) => s.steps).filter((s) => s.pr_error && !covered(s.pr_error)))
@@ -177,7 +177,7 @@ function conflictLines(result: StackRestackResult, opts: StackRenderOptions): st
   ];
   for (const file of result.conflicting_files) out.push(`    ${yellow(safe(file), opts.color)}`);
   const rest = result.remaining.length ? ` (still to restack: ${result.remaining.map(safe).join(", ")})` : "";
-  out.push(`  resolve it there, run \`git rebase --continue\`, then \`rex-pack stack restack\` again${rest}`);
+  out.push(`  resolve it there, run \`git rebase --continue\`, then \`rexy stack restack\` again${rest}`);
   return out;
 }
 

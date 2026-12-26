@@ -1,4 +1,4 @@
-// The declarative registry of agent CLIs `rex-pack update` knows, plus target resolution and the
+// The declarative registry of agent CLIs `rexy update` knows, plus target resolution and the
 // pure classifiers that turn probe inventory into plans. Adding a CLI is one CLI_ADAPTERS entry.
 import { basename } from "node:path";
 import { type Config, workerConfig } from "../config.ts";
@@ -80,7 +80,7 @@ export const CLI_ADAPTERS = {
     blockUpdate: (probe) =>
       probe.extras.piOverride === undefined
         ? null
-        : "Pi has a custom update command (PI_SELF_UPDATE_COMMAND or selfUpdateCommand); rex-pack does not run it",
+        : "Pi has a custom update command (PI_SELF_UPDATE_COMMAND or selfUpdateCommand); rexy does not run it",
   },
   grok: {
     command: "grok",

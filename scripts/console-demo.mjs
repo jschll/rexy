@@ -1,4 +1,4 @@
-// Offline demo. Real rex-pack jobs talk to a scripted local app-server in isolated folders.
+// Offline demo. Real rexy jobs talk to a scripted local app-server in isolated folders.
 import { execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -142,11 +142,11 @@ async function demo() {
   );
   const env = {
     ...process.env,
-    REX_PACK_STATE_DIR: join(run, "state"),
-    REX_PACK_CONFIG: join(run, "config.json"),
+    REXY_STATE_DIR: join(run, "state"),
+    REXY_CONFIG: join(run, "config.json"),
   };
   writeFileSync(
-    env.REX_PACK_CONFIG,
+    env.REXY_CONFIG,
     JSON.stringify({
       layout: "consolidated",
       workers: { codex: { command: executable, approvals: "ask", archiveThreads: false } },

@@ -109,7 +109,7 @@ export class HostProcess extends HostChannel {
         descriptor.folderTrust === "none"
           ? `${worker.adapter.label} does not prompt for folder trust`
           : trust
-            ? "explicit folder trust or rex-pack worktree"
+            ? "explicit folder trust or rexy worktree"
             : "saved folder trust";
       const hostSpec = HostSpec.parse({
         version: 1,

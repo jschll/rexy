@@ -67,8 +67,8 @@ const value = \`head \${fn(/* Round 3 */)} // Round 4\`;`,
   },
   {
     name: "drift between claude-worker and claude-auth.ts",
-    expect: /error sync\/claude-worker-scrub libexec\/claude-worker: .*prefix:REX_PACK_/,
-    change: (root) => edit(root, "libexec/claude-worker", "|REX_PACK_[A-Za-z0-9_]*", ""),
+    expect: /error sync\/claude-worker-scrub libexec\/claude-worker: .*prefix:REXY_/,
+    change: (root) => edit(root, "libexec/claude-worker", "|REXY_[A-Za-z0-9_]*", ""),
   },
   {
     name: "a review tag in a test comment",
@@ -137,7 +137,7 @@ async function guardrails(root: string): Promise<{ code: number; output: string 
       process.execPath,
       ["--experimental-strip-types", "--no-warnings", join(root, "scripts", "check-guardrails.ts")],
       {
-        env: { ...process.env, REX_PACK_GUARDRAILS_ROOT: root },
+        env: { ...process.env, REXY_GUARDRAILS_ROOT: root },
       },
     );
     return { code: 0, output: stdout + stderr };
@@ -154,7 +154,7 @@ function copyRepo(root: string): void {
 
 // Each guardrail process starts its own native TypeScript service.
 test("guardrails pass on a clean copy and catch each injected violation", { concurrency: 2 }, async (t) => {
-  const clean = tempDir(t, "rex-pack-guardrails-");
+  const clean = tempDir(t, "rexy-guardrails-");
   copyRepo(clean);
   const baseline = await guardrails(clean);
   assert.equal(baseline.code, 0, baseline.output);
@@ -162,7 +162,7 @@ test("guardrails pass on a clean copy and catch each injected violation", { conc
   await Promise.all(
     CASES.map((c) =>
       t.test(c.name, async (t) => {
-        const root = tempDir(t, "rex-pack-guardrails-");
+        const root = tempDir(t, "rexy-guardrails-");
         copyRepo(root);
         c.change(root);
         const result = await guardrails(root);

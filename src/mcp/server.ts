@@ -7,12 +7,12 @@ import { sanitizeText } from "./format.ts";
 import { registerTools, type ToolEnv } from "./tools.ts";
 
 export const INSTRUCTIONS =
-  "Delegate bounded tasks to coding-agent workers in Rex panes; read resource skill://rex-pack/SKILL.md (or call the help tool) before launching jobs or using playbooks.";
-export const SKILL_URI = "skill://rex-pack/SKILL.md";
-const SKILL_FILE = new URL("../../skills/rex-pack/SKILL.md", import.meta.url);
+  "Delegate bounded tasks to coding-agent workers in Rex panes; read resource skill://rexy/SKILL.md (or call the help tool) before launching jobs or using playbooks.";
+export const SKILL_URI = "skill://rexy/SKILL.md";
+const SKILL_FILE = new URL("../../skills/rexy/SKILL.md", import.meta.url);
 const PACKAGE_FILE = new URL("../../package.json", import.meta.url);
 
-export interface RexPackMcpServer {
+export interface RexyMcpServer {
   server: McpServer;
   verified: boolean;
   caller: CallerContext | null;
@@ -58,19 +58,19 @@ function sanitizeToolErrors(server: McpServer): void {
 function wireMcpServer(server: McpServer, caller: CallerContext, deps: McpDeps, env: Omit<ToolEnv, "caller" | "deps">) {
   sanitizeToolErrors(server);
   const readSkill = () => readFileSync(SKILL_FILE, "utf8");
-  const meta = { title: "rex-pack skill", mimeType: "text/markdown" };
-  const description = "How to delegate tasks, pick workers, handle approvals, and use playbooks with rex-pack";
-  server.registerResource("rex-pack-skill", SKILL_URI, { ...meta, description }, (uri) => ({
+  const meta = { title: "rexy skill", mimeType: "text/markdown" };
+  const description = "How to delegate tasks, pick workers, handle approvals, and use playbooks with rexy";
+  server.registerResource("rexy-skill", SKILL_URI, { ...meta, description }, (uri) => ({
     contents: [{ uri: uri.href, mimeType: "text/markdown", text: readSkill() }],
   }));
   registerTools(server, { caller, deps, ...env, skillUri: SKILL_URI, readSkill });
 }
 
-export async function createRexPackMcpServer(deps: McpDeps = {}): Promise<RexPackMcpServer> {
+export async function createRexyMcpServer(deps: McpDeps = {}): Promise<RexyMcpServer> {
   const parentBlock = deps.parentBlock ?? (deps.env ?? process.env).REX_BLOCK?.trim() ?? "";
   const verified = parentBlock !== "" && (await (deps.verifyBlock ?? verifyBlock)(parentBlock)) === "open";
   const { shutdown, abortAll, track, drain } = lifecycle();
-  const info = { name: "rex-pack", version: deps.version ?? packageVersion() };
+  const info = { name: "rexy", version: deps.version ?? packageVersion() };
   if (!verified) return { server: new McpServer(info), verified: false, caller: null, abortAll, drain };
   const server = new McpServer(info, { instructions: INSTRUCTIONS });
   const caller = stdioCaller(server, { ...deps, parentBlock });
@@ -78,9 +78,9 @@ export async function createRexPackMcpServer(deps: McpDeps = {}): Promise<RexPac
   return { server, verified: true, caller, abortAll, drain };
 }
 
-export function createRexPackHttpMcpServer(httpOpts: HttpCallerOptions, deps: McpDeps = {}): RexPackMcpServer {
+export function createRexyHttpMcpServer(httpOpts: HttpCallerOptions, deps: McpDeps = {}): RexyMcpServer {
   const { shutdown, abortAll, track, drain } = lifecycle();
-  const info = { name: "rex-pack", version: deps.version ?? packageVersion() };
+  const info = { name: "rexy", version: deps.version ?? packageVersion() };
   const server = new McpServer(info, { instructions: INSTRUCTIONS });
   const caller = httpCaller(server, httpOpts, deps);
   wireMcpServer(server, caller, deps, { shutdown: shutdown.signal, track });

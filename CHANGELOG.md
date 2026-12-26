@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fork [rex-pack](https://github.com/boundsj/rex-pack) 1.1.0 as `rexy`. The CLI, skill, MCP server,
+  `REXY_*` variables, and config, state and worktree folders use the new name.
+- Install and update from Git only. The npm package named `rexy` is unrelated, so `rexy update`
+  refuses npm installs. Entries below describe rex-pack.
+
 ## 1.1.0
 
 - Opt in to the experimental Rex custom block with `rex-pack config set layout consolidated`.

@@ -1,4 +1,4 @@
-// Human-readable output for `rex-pack wt list` and `rex-pack wt cleanup`.
+// Human-readable output for `rexy wt list` and `rexy wt cleanup`.
 import type { WtCleanupMergedResult, WtCleanupResult, WtListEntry, WtListResult } from "../ops.ts";
 import { bold, cyan, dim, displayWidth, green, paint, red, singleLine, stripUnsafeControls } from "../ui/format.ts";
 

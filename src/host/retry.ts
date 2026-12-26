@@ -21,14 +21,14 @@ export type ContinuationCause = "usage_limit" | "backoff" | "interruption";
 // versions so a replayed continuation dedupes against the one already sent.
 const NAMESPACE_BYTES = Buffer.from("3f0c8a52-6d1e-4b7a-9e24-5c81d0f7a6b3".replaceAll("-", ""), "hex");
 
-/** RFC 4122 UUIDv5 over `rex-pack:v1:${jobId}:${sourceTurn}:${cause}:${discriminator}`. */
+/** RFC 4122 UUIDv5 over `rexy:v1:${jobId}:${sourceTurn}:${cause}:${discriminator}`. */
 export function deterministicContinuationId(
   jobId: string,
   sourceTurn: number,
   cause: ContinuationCause,
   discriminator: string,
 ) {
-  const name = `rex-pack:v1:${jobId}:${sourceTurn}:${cause}:${discriminator}`;
+  const name = `rexy:v1:${jobId}:${sourceTurn}:${cause}:${discriminator}`;
   const bytes = createHash("sha1").update(NAMESPACE_BYTES).update(name, "utf8").digest().subarray(0, 16);
   bytes[6] = (bytes[6]! & 0x0f) | 0x50;
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;

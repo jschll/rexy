@@ -159,7 +159,7 @@ const undelivered = new WeakSet<object>();
 export const sentNothing = (error: unknown): boolean =>
   typeof error === "object" && error !== null && undelivered.has(error);
 const unknownInput = (what: string, why: string) =>
-  `rex-pack can't tell whether ${what} got this input (${why}). Don't send it again;`;
+  `rexy can't tell whether ${what} got this input (${why}). Don't send it again;`;
 
 export class HostChannel {
   readonly rex: Rex;

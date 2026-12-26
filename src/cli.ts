@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// rex-pack CLI: launch workers, wait for them, read their results. Output is JSON unless noted.
+// rexy CLI: launch workers, wait for them, read their results. Output is JSON unless noted.
 import "./sys/node-version.ts";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -29,14 +29,14 @@ import { chartOptions, renderUsageChart, UsageOpError, usage, usageOp, usageTime
 import { runWt } from "./wt/cli.ts";
 
 const cmd = (command: string, args: string | undefined, summary: string) => ({
-  prefix: "rex-pack",
+  prefix: "rexy",
   command,
   args,
   summary,
 });
 
 const HELP_DOC: HelpDoc = {
-  name: "rex-pack",
+  name: "rexy",
   tagline: "delegate bounded tasks to coding agents (Claude Code, Codex, agy, ...) in Rex panes.",
   sections: [
     {
@@ -84,15 +84,15 @@ const HELP_DOC: HelpDoc = {
       title: "Worktrees & Tools",
       note: "no REX_BLOCK needed",
       entries: [
-        cmd("wt", "NAME [--from REF] [--no-cd] [-- CMD...]", "Enter or create a git worktree (`rex-pack wt --help`)."),
+        cmd("wt", "NAME [--from REF] [--no-cd] [-- CMD...]", "Enter or create a git worktree (`rexy wt --help`)."),
         cmd("wt", "list | cleanup [NAME] | init zsh", "List, clean up, or install zsh auto-cd."),
-        cmd("stack", "init | add | status | list", "Stacked PRs, one worktree per step (`rex-pack stack --help`)."),
+        cmd("stack", "init | add | status | list", "Stacked PRs, one worktree per step (`rexy stack --help`)."),
         cmd("doctor", "[--json]", "Check the installation, Rex versions, pane features and Claude readiness."),
         cmd("usage", "[WORKER...] [--json] [--no-color]", "Remaining quota per worker (5-hour, weekly, model)."),
         cmd("update", "[--local | --hosts LIST] [--dry-run] [--yes]", "Update agent CLIs and Rex Server."),
-        cmd("update", "--only rex-pack (--yes | --dry-run) [--json]", "Update this local rex-pack installation."),
+        cmd("update", "--only rexy (--yes | --dry-run) [--json]", "Update this local rexy installation."),
         cmd("install-skill", "[--dry-run] [--json]", "Link the bundled skill for agents and Claude."),
-        cmd("install-cli", "[--dir DIR] [--force] [--dry-run] [--json]", "Install a Node-pinned rex-pack launcher."),
+        cmd("install-cli", "[--dir DIR] [--force] [--dry-run] [--json]", "Install a Node-pinned rexy launcher."),
       ],
     },
     {
@@ -105,7 +105,7 @@ const HELP_DOC: HelpDoc = {
           "Browse saved playbooks in a TUI (JSON when piped or --json).",
         ),
         cmd("playbook", "remove NAME [--global]", "Delete the winning (or global) playbook."),
-        cmd("mcp", "[--http | service <install|status>]", "Serve MCP over stdio or HTTP (`rex-pack mcp --help`)."),
+        cmd("mcp", "[--http | service <install|status>]", "Serve MCP over stdio or HTTP (`rexy mcp --help`)."),
       ],
     },
   ],
@@ -121,7 +121,7 @@ const HELP_DOC: HelpDoc = {
     },
     {
       label: "More help",
-      text: "Run `rex-pack wt --help`, `rex-pack stack --help`, `rex-pack mcp --help`, or `rex-pack install-cli --help`.",
+      text: "Run `rexy wt --help`, `rexy stack --help`, `rexy mcp --help`, or `rexy install-cli --help`.",
     },
   ],
 };
@@ -238,7 +238,7 @@ const LAUNCH = {
 
 function launchOptions(v: Parsed<typeof LAUNCH>["values"]): ops.LaunchOptions {
   const worker = v.worker ?? v.provider;
-  if (!worker) throw new Error("launch needs -w WORKER (see `rex-pack workers`)");
+  if (!worker) throw new Error("launch needs -w WORKER (see `rexy workers`)");
   const task = v.task ?? (v["task-file"] ? readFileSync(v["task-file"], "utf8") : undefined);
   if (!task) throw new Error("launch needs -t TASK or -f TASK_FILE");
   const approvals = Approvals.optional().safeParse(v.approvals);
@@ -316,7 +316,7 @@ const USAGE_OPTIONS = { json: B, "no-color": B, ascii: B, timeout: S } as const;
 
 async function runUsage(io: Io, args: string[]): Promise<number> {
   const fail = (message: string, code = 2) => {
-    io.stderr.write(`rex-pack: usage: ${message}\n`);
+    io.stderr.write(`rexy: usage: ${message}\n`);
     return code;
   };
   let parsed: Parsed<typeof USAGE_OPTIONS>;
@@ -336,7 +336,7 @@ async function runUsage(io: Io, args: string[]): Promise<number> {
   try {
     config = io.readConfig();
   } catch {
-    return fail("invalid rex-pack config");
+    return fail("invalid rexy config");
   }
   const env = io.deps.env ?? process.env;
   const controller = new AbortController();
@@ -384,7 +384,7 @@ async function resume(io: Io, id: string, timeout: string | undefined): Promise<
   // A refusal prints the stored row it was judged from, never a live observation.
   io.print({ ...outcome.row, action: outcome.action, resumed: false, reason: outcome.reason });
   if (outcome.row.status === "done") return 0;
-  io.stderr.write(`rex-pack: ${id} was not resumed: ${outcome.reason ?? outcome.action}\n`);
+  io.stderr.write(`rexy: ${id} was not resumed: ${outcome.reason ?? outcome.action}\n`);
   return 1;
 }
 
@@ -471,7 +471,7 @@ const COMMANDS: Record<string, Command> = {
     if (!id) throw new Error("result needs JOB");
     const r = await ops.readResult(io.ctx([id]), id, { keep: values.keep === true });
     if (r.text === null) {
-      io.stderr.write(`rex-pack: no result yet for ${id} (status ${r.job.status})\n`);
+      io.stderr.write(`rexy: no result yet for ${id} (status ${r.job.status})\n`);
       return 1;
     }
     io.stdout.write(r.text);
@@ -524,7 +524,7 @@ const COMMANDS: Record<string, Command> = {
     (io, { values }) => {
       if (values.help) {
         io.stdout.write(
-          "rex-pack install-skill [--dry-run] [--json]\nLink the bundled skill in ~/.agents/skills and ~/.claude/skills without overwriting existing skills.\n",
+          "rexy install-skill [--dry-run] [--json]\nLink the bundled skill in ~/.agents/skills and ~/.claude/skills without overwriting existing skills.\n",
         );
         return 0;
       }
@@ -556,7 +556,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<number> {
   if (!entry) {
     const errOpts = detectRenderOptions(deps.env ?? process.env, stderr as { isTTY?: boolean; columns?: number });
     stderr.write(
-      `${red(`rex-pack: unknown command ${name}`, errOpts.color)}\n\n${formatUsage(deps.env, stderr as { isTTY?: boolean; columns?: number })}\n`,
+      `${red(`rexy: unknown command ${name}`, errOpts.color)}\n\n${formatUsage(deps.env, stderr as { isTTY?: boolean; columns?: number })}\n`,
     );
     return 2;
   }
@@ -571,7 +571,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<number> {
       stdout.write(`${JSON.stringify(value, null, 2)}\n`);
       return 0;
     },
-    usageError: () => new Error(`usage: rex-pack ${entry.usage ?? name}`),
+    usageError: () => new Error(`usage: rexy ${entry.usage ?? name}`),
     readConfig: deps.loadConfig ?? loadConfig,
     deps,
   };
@@ -586,7 +586,7 @@ async function main(argv: string[], deps: CliDeps = {}): Promise<number> {
   try {
     return await dispatch(argv, deps);
   } catch (error) {
-    (deps.stderr ?? process.stderr).write(`rex-pack: ${error instanceof Error ? error.message : String(error)}\n`);
+    (deps.stderr ?? process.stderr).write(`rexy: ${error instanceof Error ? error.message : String(error)}\n`);
     return 2;
   }
 }

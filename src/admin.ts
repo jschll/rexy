@@ -85,7 +85,7 @@ export async function configOp(
     !opts.key ||
     (action === "set" ? opts.value === undefined : opts.value !== undefined)
   ) {
-    throw new Error("usage: rex-pack config [set KEY VALUE | unset KEY]");
+    throw new Error("usage: rexy config [set KEY VALUE | unset KEY]");
   }
   let board: string | undefined;
   if (action === "set" && opts.key === "layout" && opts.value === "consolidated") {
@@ -115,7 +115,7 @@ export function playbooksOp(action: "list" | "remove", opts: PlaybooksOpOptions)
 export function playbooksOp(action: "list" | "remove", opts: PlaybooksOpOptions): PlaybookListing | PlaybookRemoval {
   const base = { dir: opts.playbooksDir ?? playbooksDir(), cwd: opts.cwd, config: (opts.loadConfig ?? loadConfig)() };
   if (action === "list") return listPlaybooks(base);
-  if (!opts.name) throw new Error("usage: rex-pack playbook remove NAME [--global]");
+  if (!opts.name) throw new Error("usage: rexy playbook remove NAME [--global]");
   return removePlaybook({ ...base, name: opts.name, global: opts.global === true });
 }
 

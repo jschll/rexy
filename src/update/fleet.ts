@@ -1,4 +1,4 @@
-// Fleet discovery for `rex-pack update`: fold `rex hosts --json` entries that name one machine into
+// Fleet discovery for `rexy update`: fold `rex hosts --json` entries that name one machine into
 // one host, filter by `--hosts`, and prove each selected host's identity (`host_id`) before use.
 import { hostname } from "node:os";
 import { defaultSleep, STATUS_ARGS } from "./rex-restart.ts";

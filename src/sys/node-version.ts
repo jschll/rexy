@@ -14,7 +14,7 @@ export function supportsNode(version: string): boolean {
 
 if (!supportsNode(process.versions.node)) {
   console.error(
-    `rex-pack needs Node >= ${MIN_NODE} for the JSON.parse security fix. Found ${process.version} at ${process.execPath}. Upgrade Node and reinstall the launcher or service.`,
+    `rexy needs Node >= ${MIN_NODE} for the JSON.parse security fix. Found ${process.version} at ${process.execPath}. Upgrade Node and reinstall the launcher or service.`,
   );
   process.exit(2);
 }

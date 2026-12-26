@@ -1,4 +1,4 @@
-// `rex-pack wt` end to end: the built CLI as a child process in scratch git repos, with a fake `gh` on PATH,
+// `rexy wt` end to end: the built CLI as a child process in scratch git repos, with a fake `gh` on PATH,
 // a seeded jobs.sqlite, a real zsh running the init shim, and `launch --worktree` sharing the same root.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -34,7 +34,7 @@ type Pr = {
 
 const GIT_ID = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
 const SCRUBBED =
-  /^(WT_HOME$|WT_PREV_DIR$|WT_NO_CD$|REX_BLOCK$|REX_SESSION|REX_PACK_PARENT|REX_PACK_WT_DIRECTIVE_FILE$|GIT_|GH_REPO$|ANTHROPIC_|CLAUDE)/;
+  /^(WT_HOME$|WT_PREV_DIR$|WT_NO_CD$|REX_BLOCK$|REX_SESSION|REXY_PARENT|REXY_WT_DIRECTIVE_FILE$|GIT_|GH_REPO$|ANTHROPIC_|CLAUDE)/;
 
 // Answers `gh auth status` and `gh pr view BRANCH --json ...` from prs.json in its own folder; FAKE_GH_STDERR
 // makes every lookup fail with that text, and a PR's commitIn makes the lookup commit in that folder first.
@@ -53,7 +53,7 @@ const id = ["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit
 if (pr.commitIn) execFileSync("git", ["-C", pr.commitIn, ...id, "commit", "-q", "--allow-empty", "-m", "late"]);
 if (pr.startJob) {
   const { DatabaseSync } = require("node:sqlite");
-  const db = new DatabaseSync(join(process.env.REX_PACK_STATE_DIR, "jobs.sqlite"));
+  const db = new DatabaseSync(join(process.env.REXY_STATE_DIR, "jobs.sqlite"));
   db.prepare("UPDATE jobs SET status = 'running' WHERE id = ?").run(pr.startJob);
   db.close();
 }
@@ -69,7 +69,7 @@ function parseJson(text: string): Json {
   }
 }
 
-/** A scratch repo with a `sub/` folder, isolated worktree and state roots, and fake `gh` and `rex-pack` on PATH. */
+/** A scratch repo with a `sub/` folder, isolated worktree and state roots, and fake `gh` and `rexy` on PATH. */
 function world(t: TestContext, extraPath = "") {
   const root = realpathSync(mkdtempSync(join("/tmp", "rpwt-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -80,13 +80,13 @@ function world(t: TestContext, extraPath = "") {
   writeFileSync(join(bin, "gh"), `#!${process.execPath}\n${FAKE_GH}`, { mode: 0o755 });
   writeFileSync(join(bin, "prs.json"), "{}");
   const launcher = `#!/bin/sh\nexec "${process.execPath}" "${DIST_CLI}" "$@"\n`;
-  writeFileSync(join(bin, "rex-pack"), launcher, { mode: 0o755 });
+  writeFileSync(join(bin, "rexy"), launcher, { mode: 0o755 });
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const key of Object.keys(env)) if (SCRUBBED.test(key)) delete env[key];
   Object.assign(env, {
     PATH: `${extraPath}${bin}:${process.env.PATH ?? ""}`,
     ...{ HOME: home, TMPDIR: tmp, NO_COLOR: "1" },
-    ...{ REX_PACK_WORKTREES_DIR: wts, REX_PACK_STATE_DIR: state },
+    ...{ REXY_WORKTREES_DIR: wts, REXY_STATE_DIR: state },
   });
   const git = (dir: string, ...args: string[]) =>
     execFileSync("git", ["-C", dir, ...GIT_ID, ...args], { encoding: "utf8", env }).trim();
@@ -206,15 +206,15 @@ test("wt NAME -- CMD runs in the worktree, returns its status, and 127 when it i
   const w = world(t);
   const directive = join(w.tmp, "directive");
   writeFileSync(directive, "");
-  const sh = ["sh", "-c", 'pwd; echo "[$REX_PACK_WT_DIRECTIVE_FILE]"; exit 7'];
+  const sh = ["sh", "-c", 'pwd; echo "[$REXY_WT_DIRECTIVE_FILE]"; exit 7'];
   const ran = await w.cli(["wt", "feat/cmd", "--", ...sh], join(w.repo, "sub"), {
-    REX_PACK_WT_DIRECTIVE_FILE: directive,
+    REXY_WT_DIRECTIVE_FILE: directive,
   });
   assert.equal(ran.code, 7, ran.stderr);
   assert.equal(ran.stdout, `${join(w.wtDir("feat--cmd"), "sub")}\n[]\n`);
   assert.equal(readFileSync(directive, "utf8"), "", "a command run never writes the directive file");
 
-  const missing = await w.cli(["wt", "feat/cmd", "--", "rex-pack-no-such-command"]);
+  const missing = await w.cli(["wt", "feat/cmd", "--", "rexy-no-such-command"]);
   assert.equal(missing.code, 127);
   assert.match(missing.stderr, /ENOENT/);
 });
@@ -223,17 +223,17 @@ test("wt NAME writes only into an existing directive file and then prints nothin
   const w = world(t);
   const directive = join(w.tmp, "directive");
   writeFileSync(directive, "");
-  const run = await w.cli(["wt", "feat/dir"], w.repo, { REX_PACK_WT_DIRECTIVE_FILE: directive });
+  const run = await w.cli(["wt", "feat/dir"], w.repo, { REXY_WT_DIRECTIVE_FILE: directive });
   assert.equal(run.code, 0, run.stderr);
   assert.equal(run.stdout, "");
   assert.equal(readFileSync(directive, "utf8"), w.wtDir("feat--dir"));
   assert.match(run.stderr, /created/);
 
   const stale = join(w.tmp, "gone");
-  const again = await w.cli(["wt", "feat/dir"], w.repo, { REX_PACK_WT_DIRECTIVE_FILE: stale });
+  const again = await w.cli(["wt", "feat/dir"], w.repo, { REXY_WT_DIRECTIVE_FILE: stale });
   assert.equal(again.stdout, `${w.wtDir("feat--dir")}\n`, "a stale variable falls back to stdout");
   assert.equal(existsSync(stale), false, "and never creates the file");
-  const folder = await w.cli(["wt", "feat/dir"], w.repo, { REX_PACK_WT_DIRECTIVE_FILE: w.tmp });
+  const folder = await w.cli(["wt", "feat/dir"], w.repo, { REXY_WT_DIRECTIVE_FILE: w.tmp });
   assert.equal(folder.stdout, `${w.wtDir("feat--dir")}\n`, "a folder falls back to stdout too");
 });
 
@@ -310,7 +310,7 @@ test("wt cleanup refuses dirty, unmerged, busy, locked, and main worktrees; -f o
   };
   assert.match(await reasons("feat/dirty"), /uncommitted changes/);
   assert.match(await reasons("feat/unmerged"), /1 commit not merged anywhere known/);
-  assert.match(await reasons("feat/busy"), /active rex-pack job \(job-busy: running\)/);
+  assert.match(await reasons("feat/busy"), /active rexy job \(job-busy: running\)/);
   assert.match(await reasons("feat/locked", "-f"), /worktree is locked \(keep me\)/);
   const text = await w.cli(["wt", "cleanup", "feat/dirty"]);
   assert.equal(text.code, 1);
@@ -339,11 +339,11 @@ test("wt cleanup from inside the worktree returns to wt-origin and warns about l
   const directive = join(w.tmp, "directive");
   writeFileSync(directive, "");
 
-  const run = await w.cli(["wt", "cleanup"], inside, { REX_PACK_WT_DIRECTIVE_FILE: directive });
+  const run = await w.cli(["wt", "cleanup"], inside, { REXY_WT_DIRECTIVE_FILE: directive });
   assert.equal(run.code, 0, run.stderr);
   assert.equal(readFileSync(directive, "utf8"), origin);
   assert.match(run.stdout, /removed feat\/here/);
-  assert.match(run.stdout, /warning: job job-done \(done\) still records .*rex-pack cleanup job-done/);
+  assert.match(run.stdout, /warning: job job-done \(done\) still records .*rexy cleanup job-done/);
   assert.doesNotMatch(run.stdout, /run: cd/, "the directive file replaces the cd hint");
   assert.equal(existsSync(w.wtDir("feat--here")), false);
 
@@ -438,7 +438,7 @@ for (const merged of [false, true]) {
 test("job cleanup keeps a surviving worker branch with a late unintegrated commit", async (t) => {
   const w = world(t);
   const id = "job-late";
-  const branch = `rex-pack/${id}`;
+  const branch = `rexy/${id}`;
   const path = await w.enter(branch);
   w.env.REX_BLOCK = "block:parent";
   w.seedJob(id, path, "done", { branch, base_commit: w.git(path, "rev-parse", "HEAD"), origin_dir: w.repo });
@@ -476,7 +476,7 @@ for (const [file, contents] of [
   test(`job cleanup keeps the surviving branch until ${file} matches the origin`, async (t) => {
     const w = world(t);
     const id = "job-gone";
-    const branch = `rex-pack/${id}`;
+    const branch = `rexy/${id}`;
     const path = await w.enter(branch);
     const base = w.git(path, "rev-parse", "HEAD");
     const head = w.commit(path, file, contents);
@@ -590,7 +590,7 @@ test("wt cleanup --merged removes only clean worktrees contained in a merged PR"
     "feat/nopr": /no pull request/,
     "123": /different branch/,
     "feat/unpushed": /is not an ancestor of merged PR #4/,
-    "feat/busy": /active rex-pack job \(job-busy: waiting\)/,
+    "feat/busy": /active rexy job \(job-busy: waiting\)/,
   };
 
   const dry = await w.cli(["wt", "cleanup", "--merged", "--dry-run", "--json"]);
@@ -647,7 +647,7 @@ test("wt cleanup --merged refreshes jobs after PR lookup", async (t) => {
   const run = await w.cli(["wt", "cleanup", "--merged", "--json"]);
   assert.equal(run.code, 0, run.stderr);
   assert.deepEqual(run.json.removed, []);
-  assert.equal(run.json.kept[0]?.reason, "active rex-pack job (job-late: running)");
+  assert.equal(run.json.kept[0]?.reason, "active rexy job (job-late: running)");
   assert.equal(w.git(path, "rev-parse", "HEAD"), head);
 });
 
@@ -675,7 +675,7 @@ for (const failure of ["unreadable", "missing"]) {
     assert.deepEqual(result.removed, []);
     for (const path of [first, later]) {
       const kept = result.kept.find((wt) => wt.path === path);
-      assert.match(kept?.reason ?? "", /cannot read .*jobs\.sqlite.*cannot rule out active rex-pack jobs/);
+      assert.match(kept?.reason ?? "", /cannot read .*jobs\.sqlite.*cannot rule out active rexy jobs/);
       assert.equal(w.git(path, "rev-parse", "HEAD"), head);
     }
   });
@@ -789,7 +789,7 @@ test("wt refuses to recreate a prunable detached worktree and preserves its HEAD
   const run = await w.cli(["wt", "saved"]);
   assert.equal(run.code, 1, run.stderr + run.stdout);
   assert.ok(run.stderr.includes(head), run.stderr);
-  assert.match(run.stderr, /rex-pack wt cleanup -f saved/);
+  assert.match(run.stderr, /rexy wt cleanup -f saved/);
   assert.equal(registrations(), before);
   assert.equal(existsSync(path), false);
 });
@@ -845,7 +845,7 @@ test("wt help flags, --from help as a ref, and a repo without a GitHub remote", 
   for (const args of [["list", "--help"], ["ls", "-h"], ["cleanup", "-h"], ["init", "--help"], ["help"]]) {
     const run = await w.cli(["wt", ...args]);
     assert.equal(run.code, 0, `${args.join(" ")}: ${run.stderr}`);
-    assert.match(run.stdout, /^rex-pack wt: git worktrees/, args.join(" "));
+    assert.match(run.stdout, /^rexy wt: git worktrees/, args.join(" "));
   }
   const fromHelp = await w.cli(["wt", "feat/h", "--from", "help"]);
   assert.equal(fromHelp.code, 2);
@@ -885,10 +885,10 @@ test("wt init zsh prints help without running the trailing command", {
   skip: zsh ? false : "zsh is not on PATH",
 }, (t) => {
   const w = world(t);
-  const script = 'eval "$(rex-pack wt init zsh)" && wt topic --help -- print -r CMD-RAN';
+  const script = 'eval "$(rexy wt init zsh)" && wt topic --help -- print -r CMD-RAN';
   const run = spawnSync("zsh", ["-fc", script], { cwd: w.repo, env: w.env, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /^rex-pack wt: git worktrees/);
+  assert.match(run.stdout, /^rexy wt: git worktrees/);
   assert.doesNotMatch(run.stdout, /CMD-RAN/);
 });
 
@@ -903,7 +903,7 @@ test("wt init zsh: the shell function cds, runs commands, parses shorthand, and 
   const sub = join(w.repo, "sub");
   const wtSub = join(w.wtDir("feat--zsh-test"), "sub");
   const script = `
-eval "$(rex-pack wt init zsh)"
+eval "$(rexy wt init zsh)"
 cd ${sub}
 wt feat/zsh-test 2>/dev/null || exit 10
 print -r -- "A:$PWD"
@@ -943,14 +943,14 @@ test("wt cleanup prefers WT_PREV_DIR over wt-origin for the same repo and ignore
   const directive = join(w.tmp, "directive");
   writeFileSync(directive, "");
 
-  const fromA = await w.cli(["wt", "cleanup"], wtB, { REX_PACK_WT_DIRECTIVE_FILE: directive, WT_PREV_DIR: wtA });
+  const fromA = await w.cli(["wt", "cleanup"], wtB, { REXY_WT_DIRECTIVE_FILE: directive, WT_PREV_DIR: wtA });
   assert.equal(fromA.code, 0, fromA.stderr);
   assert.equal(readFileSync(directive, "utf8"), wtA, "prefers WT_PREV_DIR over wt-origin (main)");
 
   const foreign = mkdtempSync(join(w.tmp, "other-"));
   writeFileSync(directive, "");
   const fromForeign = await w.cli(["wt", "cleanup"], wtA, {
-    REX_PACK_WT_DIRECTIVE_FILE: directive,
+    REXY_WT_DIRECTIVE_FILE: directive,
     WT_PREV_DIR: foreign,
   });
   assert.equal(fromForeign.code, 0, fromForeign.stderr);
@@ -962,13 +962,13 @@ test("wt --no-cd and WT_NO_CD=1 suppress directive writes on enter and cleanup",
   const directive = join(w.tmp, "directive");
   writeFileSync(directive, "");
 
-  const flagEnter = await w.cli(["wt", "feat/nocd", "--no-cd"], w.repo, { REX_PACK_WT_DIRECTIVE_FILE: directive });
+  const flagEnter = await w.cli(["wt", "feat/nocd", "--no-cd"], w.repo, { REXY_WT_DIRECTIVE_FILE: directive });
   assert.equal(flagEnter.code, 0, flagEnter.stderr);
   assert.equal(flagEnter.stdout, `${w.wtDir("feat--nocd")}\n`);
   assert.equal(readFileSync(directive, "utf8"), "");
 
   const envEnter = await w.cli(["wt", "feat/nocd"], w.repo, {
-    REX_PACK_WT_DIRECTIVE_FILE: directive,
+    REXY_WT_DIRECTIVE_FILE: directive,
     WT_NO_CD: "1",
   });
   assert.equal(envEnter.code, 0, envEnter.stderr);
@@ -976,7 +976,7 @@ test("wt --no-cd and WT_NO_CD=1 suppress directive writes on enter and cleanup",
   assert.equal(readFileSync(directive, "utf8"), "");
 
   const flagClean = await w.cli(["wt", "cleanup", "--no-cd"], w.wtDir("feat--nocd"), {
-    REX_PACK_WT_DIRECTIVE_FILE: directive,
+    REXY_WT_DIRECTIVE_FILE: directive,
   });
   assert.equal(flagClean.code, 0, flagClean.stderr);
   assert.equal(readFileSync(directive, "utf8"), "");
@@ -984,7 +984,7 @@ test("wt --no-cd and WT_NO_CD=1 suppress directive writes on enter and cleanup",
 
   const second = await w.enter("feat/nocd2");
   const envClean = await w.cli(["wt", "cleanup"], second, {
-    REX_PACK_WT_DIRECTIVE_FILE: directive,
+    REXY_WT_DIRECTIVE_FILE: directive,
     WT_NO_CD: "1",
   });
   assert.equal(envClean.code, 0, envClean.stderr);
@@ -992,25 +992,25 @@ test("wt --no-cd and WT_NO_CD=1 suppress directive writes on enter and cleanup",
   assert.match(envClean.stdout, /run: cd /);
 });
 
-test("wt init zsh: rex-pack wt navigates, tracks WT_PREV_DIR across hops, and honors --no-cd / WT_NO_CD", {
+test("wt init zsh: rexy wt navigates, tracks WT_PREV_DIR across hops, and honors --no-cd / WT_NO_CD", {
   skip: zsh ? false : "zsh is not on PATH",
 }, (t) => {
   const w = world(t);
   const wtA = w.wtDir("feat--hop-a");
   const wtB = w.wtDir("feat--hop-b");
   const script = `
-eval "$(rex-pack wt init zsh)"
-rex-pack wt feat/hop-a 2>/dev/null || exit 10
+eval "$(rexy wt init zsh)"
+rexy wt feat/hop-a 2>/dev/null || exit 10
 print -r -- "A:$PWD|$WT_PREV_DIR"
-rex-pack wt feat/hop-b 2>/dev/null || exit 11
+rexy wt feat/hop-b 2>/dev/null || exit 11
 print -r -- "B:$PWD|$WT_PREV_DIR"
-rex-pack wt cleanup >/dev/null || exit 12
+rexy wt cleanup >/dev/null || exit 12
 print -r -- "C:$PWD|\${WT_PREV_DIR-}"
-rex-pack wt feat/hop-c --no-cd >/dev/null 2>/dev/null || exit 13
+rexy wt feat/hop-c --no-cd >/dev/null 2>/dev/null || exit 13
 print -r -- "D:$PWD"
-WT_NO_CD=1 rex-pack wt feat/hop-c pwd >/dev/null || exit 14
+WT_NO_CD=1 rexy wt feat/hop-c pwd >/dev/null || exit 14
 print -r -- "E:$PWD"
-rex-pack wt cleanup >/dev/null || exit 15
+rexy wt cleanup >/dev/null || exit 15
 print -r -- "F:$PWD"
 `;
   const run = spawnSync("zsh", ["-fc", script], { cwd: w.repo, env: w.env, encoding: "utf8" });
@@ -1030,7 +1030,7 @@ print -r -- "F:$PWD"
 
 const report = (text: string) => ({ text, tool: { name: "Write", input: { file_path: "{report}", content: text } } });
 
-test("launch --worktree, wt list, and rex-pack cleanup share one worktree root", async (t) => {
+test("launch --worktree, wt list, and rexy cleanup share one worktree root", async (t) => {
   const rex = fakeRexCli(t);
   const claude = fakeClaudeCli(t, {
     account: { email: "worker@example.com", subscriptionType: "max", apiProvider: "firstParty" },

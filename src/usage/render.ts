@@ -160,7 +160,7 @@ export function renderUsageChart(report: UsageReport, opts: ChartOptions): strin
   const o: ChartOptions = { ...opts, width: W, now: Number.isFinite(opts.now) ? opts.now : Date.now() };
   const groupRows = report.groups.map((g) => makeRows(g, o));
   const lay = chooseLayout(groupRows.flat(), C);
-  const title = o.utf8 ? "\u{1f996} rex-pack usage" : "rex-pack usage";
+  const title = o.utf8 ? "\u{1f996} rexy usage" : "rexy usage";
   const asOf = `as of ${clockText(o.now, o)}`;
   const gap = " ".repeat(Math.max(0, C - displayWidth(title) - displayWidth(asOf)));
   const top = fits(C, title, "  ", asOf) ? `${bold(title, o.color)}${gap}${dim(asOf, o.color)}` : bold(title, o.color);

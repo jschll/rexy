@@ -1,4 +1,4 @@
-// Interactive terminal controller for `rex-pack playbooks`.
+// Interactive terminal controller for `rexy playbooks`.
 import { readFileSync } from "node:fs";
 import { emitKeypressEvents, type Interface, type Key } from "node:readline";
 import type { Config } from "./config.ts";

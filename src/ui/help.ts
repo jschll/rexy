@@ -2,7 +2,7 @@
 import { bold, cyan, dim, displayWidth, green, paint, type RenderOptions, wrapWidth } from "./format.ts";
 
 export interface HelpEntry {
-  /** Command prefix, e.g. "rex-pack". */
+  /** Command prefix, e.g. "rexy". */
   prefix: string;
   /** Primary command or subcommand name, e.g. "launch" or "wt cleanup". */
   command: string;

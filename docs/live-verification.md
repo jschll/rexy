@@ -20,7 +20,7 @@ structured question from a signed-in provider.
 
 The repeat test used the native board over a remote Rex connection to a Mac running
 the same preview. Selecting Purple sent a steer to Codex, which saved the choice in
-its report. For these explicitly targeted CLI launches, `rex-pack ls --all` alone
+its report. For these explicitly targeted CLI launches, `rexy ls --all` alone
 advanced all three structured jobs from running at event sequence 4 to done at
 sequences 14, 14 and 15. A direct SQLite read confirmed persistence before cleanup.
 
@@ -62,18 +62,18 @@ and takeover during a reveal still need verification before release.
 
 ## Rex compatibility
 
-Use the stable channel. Newer terminal features are optional. Run `rex-pack doctor` from
+Use the stable channel. Newer terminal features are optional. Run `rexy doctor` from
 any shell to check the CLI on PATH and the connected server separately. It does not start a
 server or send a prompt. Use `--json` for automation. Exit 1 means the CLI or server could
 not be identified. A working fallback exits 0.
 
-rex-pack checks the methods and arguments the server advertises. It uses active-screen
+rexy checks the methods and arguments the server advertises. It uses active-screen
 capture when available. Atomic submission also requires terminal input support and
 API revision 35 or later on both the CLI and server. Older connections can report input
 support but reject the write. The check runs before any prompt is sent.
 Otherwise it types, checks the echo and sends Enter. A false capability means unsupported.
 A null capability means discovery was inconclusive. Both disable the affected optimization.
-If a write might have reached the pane, rex-pack stops to avoid a duplicate prompt.
+If a write might have reached the pane, rexy stops to avoid a duplicate prompt.
 
 ### Tested combinations
 
@@ -108,7 +108,7 @@ stable run remains to be verified on the release commit.
 Get approval for **nine real turns** before you run this command. Each full pair uses one
 agy pane, one Codex pane, one structured Codex turn and one structured Claude Opus turn.
 The mixed pair adds one Codex pane turn. Check plan quota and disable paid overages first.
-The harness disables rex-pack retries. It cannot enforce provider billing limits.
+The harness disables rexy retries. It cannot enforce provider billing limits.
 
 Use a clean checkout outside `/tmp` on macOS arm64, Node 26.15.1+, `npm ci`, and signed-in
 `agy`, `codex` and `claude` on PATH. The matrix uses the CLIs' default accounts under
@@ -116,7 +116,7 @@ HOME. It does not inherit API keys, alternate account directories or Rex setting
 You can start it outside Rex.
 
 ```sh
-REX_PACK_LIVE=1 npm run test:live:matrix
+REXY_LIVE=1 npm run test:live:matrix
 ```
 
 Without the opt-in it skips even the build and downloads. The command takes no flags.
@@ -144,17 +144,17 @@ A retry can spend another nine turns. Review the failure before you retry.
 
 ## Run a single pair
 
-From a Rex pane, choose workers that `rex-pack workers --check` reports as signed in.
+From a Rex pane, choose workers that `rexy workers --check` reports as signed in.
 The full run uses four real turns and consumes quota. To reproduce the transport mix,
 configure `agy` and `codex` with `transport: "pane"`, plus `codex-host` and `opus` as
 aliases of `codex` and `claude` with `transport: "structured"`. Keep host state outside
 worker-writable directories, including `/tmp`.
 
 ```sh
-REX_PACK_LIVE=1 npm run test:live -- --http-mcp --update-dry-run --workers agy,codex,codex-host,opus
+REXY_LIVE=1 npm run test:live -- --http-mcp --update-dry-run --workers agy,codex,codex-host,opus
 ```
 
-Without `REX_PACK_LIVE=1` the script prints instructions and exits 0. The command builds
+Without `REXY_LIVE=1` the script prints instructions and exits 0. The command builds
 `dist/` first. The script uses a temporary working directory and the configured job store.
 
 | Flag | Checks |

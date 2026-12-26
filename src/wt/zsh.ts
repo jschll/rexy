@@ -1,20 +1,20 @@
-// `rex-pack wt init zsh`: a `wt` shell function that can change the shell's folder, plus `_wt` completion.
+// `rexy wt init zsh`: a `wt` shell function that can change the shell's folder, plus `_wt` completion.
 
-// SAFETY: the function never evals rex-pack output. rex-pack writes a bare path into a temp file the
+// SAFETY: the function never evals rexy output. rexy writes a bare path into a temp file the
 // function made (and removes in `always`), and the shell only ever passes that path to `builtin cd --`.
 const WT_FUNCTION = `wt() {
   local tmp target prev rc=0 json=0 is_cleanup=0
   local -a wt_args cmd
-  tmp=$(command mktemp "\${TMPDIR:-/tmp}/rex-pack-wt.XXXXXX") || return 1
+  tmp=$(command mktemp "\${TMPDIR:-/tmp}/rexy-wt.XXXXXX") || return 1
   {
     case "\${1-}" in
       cleanup)
         is_cleanup=1
-        REX_PACK_WT_DIRECTIVE_FILE="$tmp" command rex-pack wt "$@"
+        REXY_WT_DIRECTIVE_FILE="$tmp" command rexy wt "$@"
         rc=$?
         ;;
       ''|list|ls|init|help|-h|--help)
-        REX_PACK_WT_DIRECTIVE_FILE="$tmp" command rex-pack wt "$@"
+        REXY_WT_DIRECTIVE_FILE="$tmp" command rexy wt "$@"
         rc=$?
         ;;
       *)
@@ -35,14 +35,14 @@ const WT_FUNCTION = `wt() {
         done
         cmd=("$@")
         if (( json && \${#cmd} )); then
-          command rex-pack wt "\${wt_args[@]}" -- "\${cmd[@]}"
+          command rexy wt "\${wt_args[@]}" -- "\${cmd[@]}"
           return $?
         fi
         if (( \${#cmd} )) && { (( \${wt_args[(Ie)--no-cd]} )) || [[ -n "\${WT_NO_CD-}" && "\${WT_NO_CD-}" != 0 && "\${WT_NO_CD-}" != false ]]; }; then
-          command rex-pack wt "\${wt_args[@]}" -- "\${cmd[@]}"
+          command rexy wt "\${wt_args[@]}" -- "\${cmd[@]}"
           return $?
         fi
-        REX_PACK_WT_DIRECTIVE_FILE="$tmp" command rex-pack wt "\${wt_args[@]}"
+        REXY_WT_DIRECTIVE_FILE="$tmp" command rexy wt "\${wt_args[@]}"
         rc=$?
         ;;
     esac
@@ -64,19 +64,19 @@ const WT_FUNCTION = `wt() {
   }
 }
 
-rex-pack() {
+rexy() {
   if [[ "\${1-}" == "wt" ]]; then
     shift
     wt "$@"
     return $?
   fi
-  command rex-pack "$@"
+  command rexy "$@"
 }`;
 
 const WT_COMPLETION = `_wt() {
   local -a subcmds wts branches
   subcmds=(
-    'list:list worktrees with pull requests and rex-pack jobs'
+    'list:list worktrees with pull requests and rexy jobs'
     'ls:list worktrees'
     'cleanup:remove a worktree and its branch'
     'init:print shell integration'
@@ -109,11 +109,11 @@ const WT_COMPLETION = `_wt() {
 }
 if (( $+functions[compdef] )); then compdef _wt wt; fi`;
 
-/** The zsh snippet `eval "$(rex-pack wt init zsh)"` loads. */
+/** The zsh snippet `eval "$(rexy wt init zsh)"` loads. */
 export function renderZshInit(): string {
   const header = [
-    "# rex-pack wt shell integration for zsh. Load it after compinit in ~/.zshrc so _wt completion registers:",
-    '#   eval "$(rex-pack wt init zsh)"',
+    "# rexy wt shell integration for zsh. Load it after compinit in ~/.zshrc so _wt completion registers:",
+    '#   eval "$(rexy wt init zsh)"',
   ].join("\n");
   return `${header}\n${WT_FUNCTION}\n\n${WT_COMPLETION}\n`;
 }

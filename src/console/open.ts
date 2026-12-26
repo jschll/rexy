@@ -37,7 +37,7 @@ async function homeOf(parent: string, session?: string | null) {
 
 // The caller holds layout.lock through the viewer handshake and the worker's create receipt.
 async function ensureViewer(state: string, parent: string, session: string, window: string) {
-  if (!(await nativeSupported())) throw new Error("Native rex-pack block unavailable. Check rex-pack doctor.");
+  if (!(await nativeSupported())) throw new Error("Native rexy block unavailable. Check rexy doctor.");
   const path = viewerPath(state, parent);
   const existing = registered(path);
   if (existing) {
@@ -58,7 +58,7 @@ async function ensureViewer(state: string, parent: string, session: string, wind
     command: process.execPath,
     args: [file, state, parent, session, block],
     dir: state,
-    label: "rex-pack · Board service",
+    label: "rexy · Board service",
   });
   for (let n = 0; n < 100; n++) {
     if (registered(path) === block) return block;
@@ -103,7 +103,7 @@ export async function openConsolidated(
     writeFileAtomic(marker, session);
   } catch (error) {
     process.stderr.write(
-      `rex-pack: using a visible worker pane. ${error instanceof Error ? error.message : "Board unavailable"}\n`,
+      `rexy: using a visible worker pane. ${error instanceof Error ? error.message : "Board unavailable"}\n`,
     );
     return rex.open(pane);
   }
@@ -113,7 +113,7 @@ export async function openConsolidated(
   } catch (error) {
     if (!(error instanceof HiddenLaunchRejected)) throw error;
     rmSync(marker, { force: true });
-    process.stderr.write("rex-pack: hidden worker rejected, opening a visible pane.\n");
+    process.stderr.write("rexy: hidden worker rejected, opening a visible pane.\n");
     return rex.open(pane);
   }
 }

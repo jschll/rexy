@@ -1,4 +1,4 @@
-// `rex-pack mcp --http` and `rex-pack mcp service` as real child processes (the built dist/cli.js):
+// `rexy mcp --http` and `rexy mcp service` as real child processes (the built dist/cli.js):
 // real node:http, raw sockets for the request chain, the SDK's Streamable HTTP client, the fake `rex`
 // CLI opening real panes, and fake launchctl/systemctl on PATH so no real service is ever installed.
 import assert from "node:assert/strict";
@@ -72,7 +72,7 @@ process.stdin.on("data", (chunk) => {
   buffer = "";
   status("working");
   const target = /\\/\\S*\\/result\\.md/.exec(readFileSync(brief, "utf8"))[0];
-  const seen = ["REX_PACK_MCP_TOKEN", "REX_PACK_MCP_TOKEN_FILE"].map((k) => (k in process.env ? "present" : "absent"));
+  const seen = ["REXY_MCP_TOKEN", "REXY_MCP_TOKEN_FILE"].map((k) => (k in process.env ? "present" : "absent"));
   writeFileSync(target, "PANE REPORT token " + seen.join(" file ") + "\\n");
   setTimeout(() => status("idle"), 50);
 });
@@ -95,12 +95,12 @@ function world(t: TestContext) {
     PATH: `${rex.bin}:${claude.bin}:${process.env.PATH ?? ""}`,
     HOME: home,
     XDG_CONFIG_HOME: config,
-    REX_PACK_STATE_DIR: state,
-    REX_PACK_CONFIG: join(config, "config.json"),
+    REXY_STATE_DIR: state,
+    REXY_CONFIG: join(config, "config.json"),
   });
   for (const key of Object.keys(env))
-    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REX_BLOCK|REX_PACK_|WT_HOME$)/.test(key)) delete env[key];
-  Object.assign(env, { REX_PACK_STATE_DIR: state, REX_PACK_CONFIG: join(config, "config.json") });
+    if (/^(ANTHROPIC_|CLAUDE|REX_SESSION|REX_BLOCK|REXY_|WT_HOME$)/.test(key)) delete env[key];
+  Object.assign(env, { REXY_STATE_DIR: state, REXY_CONFIG: join(config, "config.json") });
   const worker = join(root, "pane-worker.cjs");
   writeFileSync(worker, `#!${process.execPath}\n${PANE_WORKER}`, { mode: 0o755 });
   const writeConfig = (value: Json) => writeFileSync(join(config, "config.json"), JSON.stringify(value));
@@ -222,11 +222,11 @@ test("HTTP startup requires a private, valid bearer token even on loopback", asy
   assert.doesNotMatch(loose.out + loose.err, new RegExp(TOKEN));
 
   chmodSync(file, 0o600);
-  const env = { ...w.env, REX_PACK_MCP_TOKEN_FILE: file };
+  const env = { ...w.env, REXY_MCP_TOKEN_FILE: file };
   for (const value of ["", "  ", `${TOKEN}:`]) {
-    const bad = await runCli(["mcp", "--http", "--port", port], { ...env, REX_PACK_MCP_TOKEN: value });
+    const bad = await runCli(["mcp", "--http", "--port", port], { ...env, REXY_MCP_TOKEN: value });
     assert.equal(bad.code, 2);
-    assert.match(bad.err, /REX_PACK_MCP_TOKEN (is empty|contains an invalid bearer token)/);
+    assert.match(bad.err, /REXY_MCP_TOKEN (is empty|contains an invalid bearer token)/);
     assert.doesNotMatch(bad.out + bad.err, new RegExp(TOKEN));
   }
   const server = await w.serve({ token: null, env });
@@ -275,9 +275,9 @@ test("every request passes 404, 401 before the body, 403, and 405 in order; dupl
   assert.equal(rebinding.status, 401, "a non-loopback Host still requires authentication");
 });
 
-test("REX_PACK_MCP_TOKEN leaves the server's environment: a worker launched over HTTP never sees it", async (t) => {
+test("REXY_MCP_TOKEN leaves the server's environment: a worker launched over HTTP never sees it", async (t) => {
   const w = world(t);
-  const server = await w.serve({ token: null, env: { ...w.env, REX_PACK_MCP_TOKEN: TOKEN } });
+  const server = await w.serve({ token: null, env: { ...w.env, REXY_MCP_TOKEN: TOKEN } });
   assert.match(server.stderr(), /auth: on/);
   await assert.rejects(client(server.url, { token: null }), /401|Unauthorized/);
   const c = await client(server.url);
@@ -428,7 +428,7 @@ test("a DELETEd MCP session drains its calls and leaves Rex alone; SIGTERM drain
 });
 
 test("closing an HTTP server answers unauthenticated GET /mcp with 503 before 401 while draining", async (t) => {
-  const dir = tempDir(t, "rex-pack-http-shutdown-");
+  const dir = tempDir(t, "rexy-http-shutdown-");
   const entered = Promise.withResolvers<void>();
   const aborted = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
@@ -442,7 +442,7 @@ test("closing an HTTP server answers unauthenticated GET /mcp with 503 before 40
   }) as never;
   const http = await startMcpHttpServer(
     { port: 0, defaultDir: dir, sweepIntervalMs: 3_600_000 },
-    { env: { REX_PACK_MCP_TOKEN: TOKEN }, loadConfig: () => ({}), usage },
+    { env: { REXY_MCP_TOKEN: TOKEN }, loadConfig: () => ({}), usage },
   );
   t.after(async () => {
     release.resolve();
@@ -477,7 +477,7 @@ test("closing an HTTP server answers unauthenticated GET /mcp with 503 before 40
 });
 
 test("idle sessions expire, the least recently used idle one makes room, and all-busy is a 503", async (t) => {
-  const dir = tempDir(t, "rex-pack-http-pool-");
+  const dir = tempDir(t, "rexy-http-pool-");
   let clock = 1_000_000;
   const blocked = new Set<() => void>();
   const usage = ((_config: unknown, o: { signal: AbortSignal }) =>
@@ -488,7 +488,7 @@ test("idle sessions expire, the least recently used idle one makes room, and all
     })) as never;
   const http = await startMcpHttpServer(
     { port: 0, defaultDir: dir, maxSessions: 2, idleTtlMs: 60_000, sweepIntervalMs: 3_600_000 },
-    { env: { REX_PACK_MCP_TOKEN: TOKEN }, now: () => clock, loadConfig: () => ({}), usage },
+    { env: { REXY_MCP_TOKEN: TOKEN }, now: () => clock, loadConfig: () => ({}), usage },
   );
   t.after(() => http.close());
   const [a, b] = [await client(http.url), await client(http.url)];
@@ -542,7 +542,7 @@ test("mcp service install, status, and uninstall: 0600 token, no secrets, dry ru
   if (process.platform !== "darwin" && process.platform !== "linux") return t.skip("launchd or systemd only");
   const w = world(t);
   const svc = fakeSupervisors(w.root);
-  const env = { ...w.env, PATH: `${svc.bin}:${w.env.PATH}`, REX_BLOCK: w.parent.blockId, REX_PACK_MCP_TOKEN: TOKEN };
+  const env = { ...w.env, PATH: `${svc.bin}:${w.env.PATH}`, REX_BLOCK: w.parent.blockId, REXY_MCP_TOKEN: TOKEN };
   const service = async (...args: string[]) => {
     const r = await runCli(["mcp", "service", ...args], env);
     assert.doesNotMatch(r.out + r.err, new RegExp(TOKEN), "the token is never printed");
@@ -573,13 +573,7 @@ test("mcp service install, status, and uninstall: 0600 token, no secrets, dry ru
   assert.equal(statSync(r.tokenFile).mode & 0o777, 0o600);
   assert.match(readFileSync(r.tokenFile, "utf8"), /^[0-9a-f]{64}\n$/);
   const file = readFileSync(r.servicePath, "utf8");
-  for (const bad of [
-    TOKEN,
-    "REX_BLOCK",
-    "REX_SESSION",
-    "REX_PACK_MCP_TOKEN",
-    readFileSync(r.tokenFile, "utf8").trim(),
-  ]) {
+  for (const bad of [TOKEN, "REX_BLOCK", "REX_SESSION", "REXY_MCP_TOKEN", readFileSync(r.tokenFile, "utf8").trim()]) {
     assert.ok(!file.includes(bad), bad);
   }
   const parsed = process.platform === "darwin" ? parseLaunchdProgramArguments(file) : parseSystemdExecStart(file);
@@ -614,7 +608,7 @@ test("launchd and systemd renderers escape every value and parse back to the sam
   const nasty = `/Users/j "q" 'x' & <y> 100%$HOME\\z`;
   const spec = {
     programArguments: ["/opt/My Node/node", "/a&b/<c>/cli.js", "mcp", "--default-dir", nasty],
-    environment: { HOME: "/Users/j & k", PATH: "/a b:/c<d>", REX_BLOCK: "block:x", REX_PACK_MCP_TOKEN: TOKEN },
+    environment: { HOME: "/Users/j & k", PATH: "/a b:/c<d>", REX_BLOCK: "block:x", REXY_MCP_TOKEN: TOKEN },
     workingDirectory: "/Users/j & k",
   };
   for (const [render, parse] of [
@@ -623,7 +617,7 @@ test("launchd and systemd renderers escape every value and parse back to the sam
   ] as const) {
     const text = render(spec);
     assert.deepEqual(parse(text), spec.programArguments);
-    for (const bad of [TOKEN, "REX_BLOCK", "REX_PACK_MCP_TOKEN"]) assert.ok(!text.includes(bad), bad);
+    for (const bad of [TOKEN, "REX_BLOCK", "REXY_MCP_TOKEN"]) assert.ok(!text.includes(bad), bad);
     assert.throws(() => render({ ...spec, programArguments: ["/x\nExecStartPre=/bin/evil"] }), /control character/);
   }
 });
@@ -753,7 +747,7 @@ test("HTTP boundaries: 415 non-JSON initialize, 413 oversized body, 400 no sessi
 });
 
 test("resolveHttpDefaultDir: --default-dir, env, config, ~/Developer, then ~; ~ expands; a bad explicit dir is refused", async (t) => {
-  const root = tempDir(t, "rex-pack-default-dir-");
+  const root = tempDir(t, "rexy-default-dir-");
   const home = join(root, "home");
   const [flag, fromEnv, fromConfig, file] = ["flag", "env", "config", "file"].map((n) => join(root, n)) as [
     string,
@@ -763,34 +757,34 @@ test("resolveHttpDefaultDir: --default-dir, env, config, ~/Developer, then ~; ~ 
   ];
   for (const dir of [home, flag, fromEnv, fromConfig]) mkdirSync(dir);
   writeFileSync(file, "not a folder\n");
-  const env = { REX_PACK_MCP_DEFAULT_DIR: fromEnv };
+  const env = { REXY_MCP_DEFAULT_DIR: fromEnv };
   const config = { mcp: { defaultDir: fromConfig } };
   const pick = (o: Parameters<typeof resolveHttpDefaultDir>[0]) => resolveHttpDefaultDir({ homeDir: home, ...o });
 
   assert.equal(pick({ defaultDir: flag, env, config }), flag);
   assert.equal(pick({ env, config }), fromEnv);
   assert.equal(pick({ defaultDir: "  ", env, config }), fromEnv, "a blank source is skipped");
-  assert.equal(pick({ env: { REX_PACK_MCP_DEFAULT_DIR: "" }, config }), fromConfig);
+  assert.equal(pick({ env: { REXY_MCP_DEFAULT_DIR: "" }, config }), fromConfig);
   assert.equal(pick({ env: {} }), home, "no ~/Developer: home");
   mkdirSync(join(home, "Developer"));
   assert.equal(pick({ env: {} }), join(home, "Developer"));
   mkdirSync(join(home, "proj"));
   assert.equal(pick({ defaultDir: "~/proj", env: {} }), join(home, "proj"));
-  assert.equal(pick({ env: { REX_PACK_MCP_DEFAULT_DIR: "~" } }), home);
+  assert.equal(pick({ env: { REXY_MCP_DEFAULT_DIR: "~" } }), home);
   assert.equal(pick({ env: {}, config: { mcp: { defaultDir: "~/proj" } } }), join(home, "proj"));
 
   const refused = (o: Parameters<typeof resolveHttpDefaultDir>[0], source: string) =>
     assert.throws(() => pick(o), new RegExp(`\\(from ${source}\\) does not exist or is not a folder`));
   refused({ defaultDir: join(root, "missing"), env, config }, "--default-dir");
   refused({ defaultDir: file, env, config }, "--default-dir");
-  refused({ env: { REX_PACK_MCP_DEFAULT_DIR: file }, config }, "REX_PACK_MCP_DEFAULT_DIR");
+  refused({ env: { REXY_MCP_DEFAULT_DIR: file }, config }, "REXY_MCP_DEFAULT_DIR");
   refused({ env: {}, config: { mcp: { defaultDir: join(root, "missing") } } }, "config mcp.defaultDir");
 
   // The server uses the same order: the env wins over config, and config over ~/Developer.
   const serve = async (deps: Json) => {
     const http = await startMcpHttpServer(
       { port: 0 },
-      { homeDir: home, ...deps, env: { ...deps.env, REX_PACK_MCP_TOKEN: TOKEN } },
+      { homeDir: home, ...deps, env: { ...deps.env, REXY_MCP_TOKEN: TOKEN } },
     );
     t.after(() => http.close());
     return http.defaultDir;
@@ -800,11 +794,11 @@ test("resolveHttpDefaultDir: --default-dir, env, config, ~/Developer, then ~; ~ 
   assert.equal(await serve({ env: {}, loadConfig: () => ({}) }), join(home, "Developer"));
   const bad = await runCli(["mcp", "--http", "--port", String(await freePort())], {
     ...world(t).env,
-    REX_PACK_MCP_TOKEN: TOKEN,
-    REX_PACK_MCP_DEFAULT_DIR: file,
+    REXY_MCP_TOKEN: TOKEN,
+    REXY_MCP_DEFAULT_DIR: file,
   });
   assert.equal(bad.code, 2);
-  assert.match(bad.err, /from REX_PACK_MCP_DEFAULT_DIR\) does not exist or is not a folder/);
+  assert.match(bad.err, /from REXY_MCP_DEFAULT_DIR\) does not exist or is not a folder/);
 });
 
 /** Programmatic service deps: a temp home, a stateful fake launchctl/systemctl/tailscale, no real sleeps. */
@@ -813,7 +807,7 @@ function serviceDeps(
   platform: string,
   o: { bootstrapFailures?: number; running?: boolean; dns?: string; failEnable?: boolean; failDisable?: boolean } = {},
 ) {
-  const home = tempDir(t, "rex-pack-svc-");
+  const home = tempDir(t, "rexy-svc-");
   const calls: string[] = [];
   const sleeps: number[] = [];
   let loaded = false;
@@ -855,12 +849,12 @@ function serviceDeps(
   };
   const deps: Partial<ServiceDeps> = {
     platform: platform as NodeJS.Platform,
-    env: { PATH: "/usr/bin:/bin", REX_BLOCK: "block:x", REX_PACK_MCP_TOKEN: TOKEN },
+    env: { PATH: "/usr/bin:/bin", REX_BLOCK: "block:x", REXY_MCP_TOKEN: TOKEN },
     homeDir: home,
     uid: 501,
     user: "tester",
     nodePath: "/opt/node/bin/node",
-    cliPath: "/opt/rex-pack/dist/cli.js",
+    cliPath: "/opt/rexy/dist/cli.js",
     run,
     sleep: async (ms) => void sleeps.push(ms),
     randomToken: () => `${"ab".repeat(31)}${String(++tokens).padStart(2, "0")}`,
@@ -873,12 +867,12 @@ test("installService on darwin: bootstrap retry, 0600 token, tailscale hint, reu
   const svc = serviceDeps(t, "darwin", { bootstrapFailures: 1, dns: "box.tail1234.ts.net." });
   const work = join(svc.home, "work");
   mkdirSync(work);
-  const plist = join(svc.home, "Library", "LaunchAgents", "dev.bounds.rex-pack.mcp.plist");
-  const tokenFile = join(svc.home, ".config", "rex-pack", "mcp-token");
+  const plist = join(svc.home, "Library", "LaunchAgents", "dev.jschll.rexy.mcp.plist");
+  const tokenFile = join(svc.home, ".config", "rexy", "mcp-token");
   const r = await installService({ port: 8765, defaultDir: work }, svc.deps);
   assert.equal(r.platform, "darwin");
   assert.equal(r.servicePath, plist);
-  const target = "gui/501/dev.bounds.rex-pack.mcp";
+  const target = "gui/501/dev.jschll.rexy.mcp";
   const bootstrap = `launchctl bootstrap gui/501 ${plist}`;
   assert.deepEqual(r.commands, [`launchctl bootout ${target}`, bootstrap, bootstrap], "one retry after a failure");
   assert.ok(svc.sleeps.includes(500), "the retry waits first");
@@ -893,20 +887,15 @@ test("installService on darwin: bootstrap retry, 0600 token, tailscale hint, reu
   assert.deepEqual([r.running, r.pid, r.warnings], [true, 4242, []]);
   assert.deepEqual([r.authEnabled, r.tokenAction, r.tokenFile], [true, "generated", tokenFile]);
   assert.equal(statSync(tokenFile).mode & 0o777, 0o600);
-  assert.equal(statSync(join(svc.home, ".config", "rex-pack")).mode & 0o777, 0o700);
+  assert.equal(statSync(join(svc.home, ".config", "rexy")).mode & 0o777, 0o700);
   const first = readFileSync(tokenFile, "utf8");
   assert.equal(first, `${"ab".repeat(31)}01\n`);
   const file = readFileSync(plist, "utf8");
   assert.deepEqual(parseLaunchdProgramArguments(file), r.programArguments);
-  assert.deepEqual(r.programArguments.slice(0, 4), [
-    "/opt/node/bin/node",
-    "/opt/rex-pack/dist/cli.js",
-    "mcp",
-    "--http",
-  ]);
+  assert.deepEqual(r.programArguments.slice(0, 4), ["/opt/node/bin/node", "/opt/rexy/dist/cli.js", "mcp", "--http"]);
   assert.equal(r.programArguments[r.programArguments.indexOf("--token-file") + 1], tokenFile);
-  for (const bad of [first.trim(), TOKEN, "REX_BLOCK", "REX_PACK_MCP_TOKEN"]) assert.ok(!file.includes(bad), bad);
-  assert.equal(r.errLogPath, join(svc.home, ".local", "state", "rex-pack", "logs", "mcp-http.err.log"));
+  for (const bad of [first.trim(), TOKEN, "REX_BLOCK", "REXY_MCP_TOKEN"]) assert.ok(!file.includes(bad), bad);
+  assert.equal(r.errLogPath, join(svc.home, ".local", "state", "rexy", "logs", "mcp-http.err.log"));
   assert.deepEqual(r.tailscaleServeHint, {
     command: "tailscale serve --bg --set-path=/mcp http://127.0.0.1:8765/mcp",
     url: "https://box.tail1234.ts.net/mcp",
@@ -964,16 +953,16 @@ test("installService on linux: systemctl --user, Restart=on-failure, enable-ling
   const svc = serviceDeps(t, "linux");
   const xdg = join(svc.home, "xdg");
   svc.deps.env = { ...svc.deps.env, XDG_CONFIG_HOME: xdg };
-  const unitPath = join(xdg, "systemd", "user", "rex-pack-mcp.service");
+  const unitPath = join(xdg, "systemd", "user", "rexy-mcp.service");
   const r = await installService({ port: 8766 }, svc.deps);
   assert.equal(r.servicePath, unitPath);
   assert.deepEqual(r.commands, [
     "systemctl --user daemon-reload",
-    "systemctl --user enable rex-pack-mcp.service",
-    "systemctl --user restart rex-pack-mcp.service",
+    "systemctl --user enable rexy-mcp.service",
+    "systemctl --user restart rexy-mcp.service",
   ]);
   assert.deepEqual([r.running, r.pid, r.warnings], [true, 777, []]);
-  assert.equal(r.tokenFile, join(xdg, "rex-pack", "mcp-token"));
+  assert.equal(r.tokenFile, join(xdg, "rexy", "mcp-token"));
   const unit = readFileSync(unitPath, "utf8");
   for (const line of ["Restart=on-failure", "RestartPreventExitStatus=2", `Environment="XDG_CONFIG_HOME=${xdg}"`])
     assert.ok(unit.includes(line), line);
@@ -981,7 +970,7 @@ test("installService on linux: systemctl --user, Restart=on-failure, enable-ling
   assert.deepEqual(parseSystemdExecStart(unit), r.programArguments);
   assert.deepEqual(r.notes.slice(0, 2), [
     "To keep the service running after you log out, run: loginctl enable-linger tester",
-    "Logs: journalctl --user -u rex-pack-mcp.service",
+    "Logs: journalctl --user -u rexy-mcp.service",
   ]);
   assert.deepEqual(r.tailscaleServeHint, {
     command: "tailscale serve --bg --set-path=/mcp http://127.0.0.1:8766/mcp",
@@ -993,7 +982,7 @@ test("installService on linux: systemctl --user, Restart=on-failure, enable-ling
   assert.equal(status.port, 8766);
   const removed = await uninstallService({}, svc.deps);
   assert.deepEqual(removed.commands, [
-    "systemctl --user disable --now rex-pack-mcp.service",
+    "systemctl --user disable --now rexy-mcp.service",
     "systemctl --user daemon-reload",
   ]);
   assert.deepEqual([removed.removed, removed.warnings], [true, []]);
@@ -1008,10 +997,7 @@ test("installService on linux: a failed enable throws, a failed unit warns, and 
   );
   const down = await installService({}, serviceDeps(t, "linux", { running: false }).deps);
   assert.equal(down.running, false);
-  assert.match(
-    down.warnings[0] ?? "",
-    /state: failed \(failed\)\)\. Check journalctl --user -u rex-pack-mcp\.service$/,
-  );
+  assert.match(down.warnings[0] ?? "", /state: failed \(failed\)\)\. Check journalctl --user -u rexy-mcp\.service$/);
 
   const stuck = serviceDeps(t, "linux", { failDisable: true });
   assert.deepEqual(
@@ -1087,7 +1073,7 @@ test("defaultTokenFilePath ignores an empty XDG_CONFIG_HOME instead of returning
   process.env.XDG_CONFIG_HOME = "";
   assert.ok(isAbsolute(defaultTokenFilePath()), defaultTokenFilePath());
   assert.ok(isAbsolute(defaultTokenFilePath("")));
-  assert.equal(defaultTokenFilePath("/cfg"), "/cfg/rex-pack/mcp-token");
+  assert.equal(defaultTokenFilePath("/cfg"), "/cfg/rexy/mcp-token");
 });
 
 test("HTTP wt resolves dir against the server's default folder, never its cwd, and creates, lists, and cleans up", async (t) => {

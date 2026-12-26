@@ -130,7 +130,7 @@ export async function openBoard(session: string, parent: string) {
     "right",
     "--focus=false",
     "--label",
-    "rex-pack · Workers",
+    "rexy · Workers",
     layout.BOARD,
     "--autostart=false",
   ]);

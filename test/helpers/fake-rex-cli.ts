@@ -151,7 +151,7 @@ function killPane(dir: string, block: string, signal: NodeJS.Signals): void {
 }
 
 export function fakeRexCli(t: TestContext, seed: Partial<World> = {}) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "rex-pack-fake-rex-")));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "rexy-fake-rex-")));
   const bin = join(dir, "bin");
   mkdirSync(bin);
   mkdirSync(join(dir, "panes"));
@@ -189,7 +189,7 @@ export function fakeRexCli(t: TestContext, seed: Partial<World> = {}) {
     rexBin,
     /** Environment for anything that should find this fake as `rex` on PATH. */
     env: (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => {
-      const { WT_HOME: _wt, REX_PACK_WORKTREES_DIR: _dir, ...base } = process.env;
+      const { WT_HOME: _wt, REXY_WORKTREES_DIR: _dir, ...base } = process.env;
       return { ...base, PATH: `${bin}:${process.env.PATH ?? ""}`, ...extra };
     },
     read,
@@ -197,7 +197,7 @@ export function fakeRexCli(t: TestContext, seed: Partial<World> = {}) {
     calls: (): Call[] => jsonLines<Call>(join(dir, "calls.jsonl")),
     clearCalls: () => writeFileSync(join(dir, "calls.jsonl"), ""),
     events: (): RexEvent[] => jsonLines<RexEvent>(join(dir, "events.jsonl")),
-    /** A session with one idle pane (no process), e.g. the parent pane that runs rex-pack. */
+    /** A session with one idle pane (no process), e.g. the parent pane that runs rexy. */
     addSession: (label = "test"): { sessionId: string; windowId: string; blockId: string } =>
       update((world) => {
         const [sessionId, windowId, blockId] = [

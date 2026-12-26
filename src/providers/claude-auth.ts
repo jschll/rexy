@@ -113,7 +113,7 @@ export function claudeEnvironment(
 ): NodeJS.ProcessEnv {
   const env = { ...inherited };
   for (const key of Object.keys(env)) {
-    if (isClaudeCredentialVariable(key) || key.startsWith("REX_PACK_")) delete env[key];
+    if (isClaudeCredentialVariable(key) || key.startsWith("REXY_")) delete env[key];
   }
   if (configDirEnv === null) delete env.CLAUDE_CONFIG_DIR;
   else env.CLAUDE_CONFIG_DIR = configDirEnv;

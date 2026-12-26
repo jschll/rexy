@@ -73,7 +73,7 @@ export function renderEvents(events: LogEvent[]): string {
 /** Rex's pane status. `msg` is shown with the state (sent base64 so it can hold any text). */
 export function statusOsc(state: "idle" | "working" | "blocked" | "done" | "error", msg?: string): string {
   const note = msg === undefined ? "" : `:msg=${Buffer.from(msg, "utf8").toString("base64")}`;
-  return `\x1b]7501;state=${state}:app=rex-pack${note}\x1b\\`;
+  return `\x1b]7501;state=${state}:app=rexy${note}\x1b\\`;
 }
 
 /** A reset time as a short wall clock ("3:37 PM"), with the date too when it is a day or more away. */

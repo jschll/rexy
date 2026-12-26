@@ -7,7 +7,7 @@ import { MIN_NODE } from "../sys/node-version.ts";
 import { isExecutableFile } from "../sys/process.ts";
 import { singleLine } from "../ui/format.ts";
 
-export const WARNING = "Warning: rex-pack updates replace files in place. Let active workers finish before updating.";
+export const WARNING = "Warning: rexy updates replace files in place. Let active workers finish before updating.";
 const RESTART =
   "Restart long-lived workers and MCP servers and reload the MCP service when ready. Nothing was restarted.";
 
@@ -33,11 +33,11 @@ function checkCheckout(env: NodeJS.ProcessEnv) {
   )
     throw new Error("Use a dedicated main checkout tracking origin/main.");
   if (
-    !/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)boundsj\/rex-pack(?:\.git)?$/.test(
+    !/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)jschll\/rexy(?:\.git)?$/.test(
       git("remote", "get-url", "--all", "origin"),
     )
   )
-    throw new Error("Expected origin to point to github.com/boundsj/rex-pack.");
+    throw new Error("Expected origin to point to github.com/jschll/rexy.");
   if (git("status", "--porcelain", "--untracked-files=normal"))
     throw new Error("Checkout has local changes. Use a clean dedicated checkout.");
   if (git("rev-list", "--count", "origin/main..HEAD") !== "0")
@@ -66,37 +66,33 @@ function updateCheckout(env: NodeJS.ProcessEnv) {
 
 export function updateSelf(env: NodeJS.ProcessEnv, service: ServiceCheck, dryRun: boolean) {
   const before = installation(env);
-  const { method, managed, prefix } = before;
+  const { method, managed } = before;
   if (method === "npm-link")
     throw new Error("npm link is for development only. Use npm run install-cli in a dedicated checkout.");
-  if (method !== "npm-global" && method !== "git")
-    throw new Error("Use a global npm install or a dedicated Git checkout, not a worktree or local dependency.");
-  if (!managed) throw new Error("No matching launcher for this installation. Run rex-pack doctor.");
+  // INVARIANT: never update from the npm registry. The name `rexy` there belongs to an unrelated package.
+  if (method === "npm-global")
+    throw new Error("rexy is not published on npm. Install from a dedicated Git checkout of jschll/rexy.");
+  if (method !== "git") throw new Error("Use a dedicated Git checkout, not a worktree or local dependency.");
+  if (!managed) throw new Error("No matching launcher for this installation. Run rexy doctor.");
   const node = pathNode(env);
   if (!node) throw new Error(`Put Node >= ${MIN_NODE} and npm on PATH before updating.`);
   const clean = updateEnv(env);
   clean.GIT_OPTIONAL_LOCKS = "0";
-  if (method === "git") checkCheckout(clean);
+  checkCheckout(clean);
   try {
     execute(clean, "npm", ["--version"], true);
   } catch {
     throw new Error("npm is unavailable. Put a working npm on PATH before updating.");
   }
-  const action =
-    method === "git"
-      ? "Fast-forward origin/main, npm ci and npm run build"
-      : `npm install -g --prefix ${prefix} rex-pack@latest`;
-  if (!dryRun) {
-    if (method === "git") updateCheckout(clean);
-    else execute(clean, "npm", ["install", "-g", "--prefix", prefix, "--ignore-scripts", "rex-pack@latest"]);
-  }
+  const action = "Fast-forward origin/main, npm ci and npm run build";
+  if (!dryRun) updateCheckout(clean);
   const after = installation(env);
   if (!isExecutableFile(CLI) || !after.managed || after.method !== method || before.launcher !== after.launcher)
-    throw new Error("Installation changed or incomplete. Run rex-pack doctor before retrying.");
+    throw new Error("Installation changed or incomplete. Run rexy doctor before retrying.");
   const launcher = checkLauncher(after, node);
-  if (method === "git" && !dryRun) {
+  if (!dryRun) {
     if (!isDeepStrictEqual(before.snapshot, after.snapshot))
-      throw new Error("Launcher changed during update. Run rex-pack doctor.");
+      throw new Error("Launcher changed during update. Run rexy doctor.");
     try {
       execute(clean, node, [CLI, "install-cli", "--dir", dirname(after.launcher)]);
     } catch {
@@ -124,7 +120,7 @@ export function updateSelf(env: NodeJS.ProcessEnv, service: ServiceCheck, dryRun
 export function formatSelf(result: ReturnType<typeof updateSelf>) {
   const { dryRun, version, installedVersion, method, root, action, launcher, service, restart } = result;
   return [
-    `${dryRun ? "Dry run" : "Updated"} rex-pack (${method}) ${version}${dryRun ? "" : ` -> ${installedVersion}`} in ${root}`,
+    `${dryRun ? "Dry run" : "Updated"} rexy (${method}) ${version}${dryRun ? "" : ` -> ${installedVersion}`} in ${root}`,
     action,
     ...[launcher, service].map((item) => `${item.path}  ${item.status} ${item.fix ?? ""}`),
     restart,

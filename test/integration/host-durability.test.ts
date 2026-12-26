@@ -68,7 +68,7 @@ const LOCK_CHILD = join(REPO, "test", "helpers", "lock-child.ts");
 const TS_ARGS = ["--experimental-strip-types", "--no-warnings"];
 const HAS_PTY = spawnSync("python3", ["-c", "import pty"]).status === 0;
 
-// Like host.test.ts's bridge, plus SIGUSR1: resize the PTY to REX_PACK_TEST_PTY_RESIZE columns and SIGWINCH the host.
+// Like host.test.ts's bridge, plus SIGUSR1: resize the PTY to REXY_TEST_PTY_RESIZE columns and SIGWINCH the host.
 const PTY_BRIDGE = `
 import errno, fcntl, os, pty, select, signal, struct, subprocess, sys, termios
 master, slave = pty.openpty()
@@ -77,8 +77,8 @@ def size(cols):
     fd = os.open(name, os.O_RDWR | os.O_NOCTTY)
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, cols, 0, 0))
     os.close(fd)
-size(int(os.environ.pop("REX_PACK_TEST_PTY_COLS", "100")))
-resize = int(os.environ.pop("REX_PACK_TEST_PTY_RESIZE", "40"))
+size(int(os.environ.pop("REXY_TEST_PTY_COLS", "100")))
+resize = int(os.environ.pop("REXY_TEST_PTY_RESIZE", "40"))
 child = None
 def on_usr1(*_):
     size(resize)
@@ -219,7 +219,7 @@ function hostJob(t: TestContext, script: unknown, options: FixtureOptions = {}) 
   const openedArgs: string[][] = [];
   const env = (extra: Record<string, string> = {}) => ({
     PATH: process.env.PATH ?? "",
-    ...(options.cols ? { REX_PACK_TEST_PTY_COLS: String(options.cols) } : {}),
+    ...(options.cols ? { REXY_TEST_PTY_COLS: String(options.cols) } : {}),
     ...options.env,
     ...extra,
   });
@@ -396,7 +396,7 @@ test("built host: --version, refused specs, and both default entrypoints exist",
   for (const args of [[], ["--spec"], ["--spec", "relative.json"], ["--fake", "x.json"]]) {
     const usage = spawnSync(process.execPath, [DIST_HOST, ...args], { encoding: "utf8" });
     assert.equal(usage.status, 1, args.join(" "));
-    assert.match(usage.stderr, /usage: rex-pack host --spec <absolute path>/, args.join(" "));
+    assert.match(usage.stderr, /usage: rexy host --spec <absolute path>/, args.join(" "));
   }
 
   const root = shortRoot(t);
@@ -567,7 +567,7 @@ test("fencing: a live host whose lease moved to a newer epoch refuses input and 
 });
 
 test("crash before dispatch: SIGKILL after turn.accepted leaves no turn.dispatching, and epoch 2 cuts an unterminated frame", async (t) => {
-  const f = hostJob(t, { turns: [{ report: "never written" }] }, { env: { REX_PACK_FAKE_CRASH_BEFORE_DISPATCH: "1" } });
+  const f = hostJob(t, { turns: [{ report: "never written" }] }, { env: { REXY_FAKE_CRASH_BEFORE_DISPATCH: "1" } });
   assert.equal((await f.launch()).ok, true, f.screen());
   const started = ofType(f.events(), "host.started")[0]!;
   const commandId = randomUUID();
@@ -1040,7 +1040,7 @@ test("transient backoff: overloaded and dropped turns retry on the schedule with
       confirmTurn: "immediate",
       turns: [{ failAfterConfirm: overloaded }, { failAfterConfirm: dropped }, { report: "third: {text}" }],
     },
-    { env: { REX_PACK_FAKE_BACKOFF_MS: "40,80" } },
+    { env: { REXY_FAKE_BACKOFF_MS: "40,80" } },
   );
   assert.equal((await f.launch()).ok, true, f.screen());
   const row = await f.send();
@@ -1079,7 +1079,7 @@ test("quiet probe: an active answer keeps a silent turn alive; a confirmed failu
         { report: "recovered" },
       ],
     },
-    { env: { REX_PACK_FAKE_QUIET_PROBE_MS: "150", REX_PACK_FAKE_BACKOFF_MS: "20" } },
+    { env: { REXY_FAKE_QUIET_PROBE_MS: "150", REXY_FAKE_BACKOFF_MS: "20" } },
   );
   assert.equal((await f.launch()).ok, true, f.screen());
   const first = await f.send();
@@ -1396,7 +1396,7 @@ test("PTY: a resize mid-turn re-renders the live footer and later output within 
   const f = hostJob(
     t,
     { turns: [{ tools: [tool], outputGate: "release-output", messages: [long], report: "resized" }] },
-    { terminal: true, cols: 120, env: { LC_ALL: "en_US.UTF-8", REX_PACK_TEST_PTY_RESIZE: "40" } },
+    { terminal: true, cols: 120, env: { LC_ALL: "en_US.UTF-8", REXY_TEST_PTY_RESIZE: "40" } },
   );
   assert.equal((await f.launch()).ok, true, f.screen());
   const row = await f.send();

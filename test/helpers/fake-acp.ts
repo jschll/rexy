@@ -752,7 +752,7 @@ for await (const line of createInterface({ input: process.stdin })) {
         break;
       }
       if (id === 99) {
-        assert.deepEqual(error, { code: -32601, message: "Method not supported by rex-pack" });
+        assert.deepEqual(error, { code: -32601, message: "Method not supported by rexy" });
         send({
           method: "session/update",
           params: {
